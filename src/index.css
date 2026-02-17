@@ -24,6 +24,21 @@ body {
   display: none !important;
 }
 
+/* Hide "Uploading" text/icon in picture-card; progress bar is a sibling and stays visible */
+.ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list-item-uploading .ant-upload-list-item-thumbnail {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* Ensure progress bar is visible and on top */
+.ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list-item-uploading .ant-upload-list-item-progress {
+  opacity: 1 !important;
+  position: absolute !important;
+  bottom: 24px !important;
+  left: 8px !important;
+  right: 8px !important;
+  z-index: 2 !important;
+}
+
 /* Thumbnail overflow: keep images inside container */
 .ant-upload-list-item-container,
 .ant-upload-list-item,
@@ -59,4 +74,51 @@ body {
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;
+}
+
+/* Amenities: grid of toggle chips, inspired by icon+label pill style */
+.amenity-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.amenity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e8e8e8;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.88);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  text-align: left;
+}
+.amenity-chip:hover {
+  border-color: #bfbfbf;
+}
+.amenity-chip-selected {
+  border-width: 1px;
+  border-color: var(--ant-color-primary, #ed1c3c);
+  background: color-mix(in srgb, var(--ant-color-primary, #ed1c3c) 4%, #fff);
+  box-shadow: none;
+}
+.amenity-chip-selected:hover {
+  border-color: var(--ant-color-primary-hover, #c91834);
+  background: color-mix(in srgb, var(--ant-color-primary, #ed1c3c) 6%, #fff);
+  box-shadow: none;
+}
+.amenity-chip-icon {
+  font-size: 18px;
+  color: inherit;
+  line-height: 1;
+  opacity: 0.85;
+}
+.amenity-chip-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

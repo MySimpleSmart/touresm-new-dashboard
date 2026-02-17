@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Anchor,
   Card,
   Form,
   Input,
@@ -13,18 +14,59 @@ import {
   Select,
   Switch,
   message,
+  Modal,
   Table,
   Radio,
   TimePicker,
-  Checkbox,
   Upload,
   Image,
 } from 'antd';
-import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, DeleteOutlined, SnippetsOutlined, UploadOutlined, HolderOutlined } from '@ant-design/icons';
+import {
+  ArrowLeftOutlined,
+  CopyOutlined,
+  PlusOutlined,
+  DeleteOutlined,
+  SnippetsOutlined,
+  UploadOutlined,
+  HolderOutlined,
+  CarOutlined,
+  WifiOutlined,
+  DesktopOutlined,
+  FireOutlined,
+  CloudOutlined,
+  CoffeeOutlined,
+  ForkOutlined,
+  ToolOutlined,
+  EnvironmentOutlined,
+  ApartmentOutlined,
+  RiseOutlined,
+  ThunderboltOutlined,
+  CompassOutlined,
+  RocketOutlined,
+  CarryOutOutlined,
+  SafetyCertificateOutlined,
+  ArrowUpOutlined,
+  TeamOutlined,
+  VideoCameraOutlined,
+  KeyOutlined,
+  SunOutlined,
+  InboxOutlined,
+  BankOutlined,
+  GlobalOutlined,
+  ContainerOutlined,
+  HddOutlined,
+  AppstoreOutlined,
+  CameraOutlined,
+  AudioMutedOutlined,
+  HeartOutlined,
+  FallOutlined,
+} from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY } from '../constants/listingRules';
 
 const GALLERY_REORDER_TYPE = 'application/x-gallery-reorder';
+const GALLERY_MAX_FILE_SIZE_MB = 5;
+const GALLERY_MAX_FILE_SIZE_BYTES = GALLERY_MAX_FILE_SIZE_MB * 1024 * 1024;
 
 const createDragPreview = () => {
   const el = document.createElement('div');
@@ -259,18 +301,47 @@ const amenitiesInterior = [
   { value: 'smartTV', label: 'Smart TV' },
   { value: 'heating', label: 'Heating' },
   { value: 'airConditioning', label: 'Air Conditioning' },
+  { value: 'washerDryer', label: 'Washer / Dryer' },
+  { value: 'workspace', label: 'Workspace / Desk' },
+  { value: 'safe', label: 'Safe' },
+  { value: 'elevator', label: 'Elevator' },
+  { value: 'doorman', label: 'Doorman' },
+  { value: 'pool', label: 'Pool' },
+  { value: 'storage', label: 'Storage' },
+  { value: 'fireplace', label: 'Fireplace' },
+  { value: 'cctv', label: 'CCTV' },
+  { value: 'keyCard', label: 'Key Card Access' },
+  { value: 'accessible', label: 'Accessible' },
+  { value: 'furnished', label: 'Furnished' },
+  { value: 'bikeStorage', label: 'Bike Storage' },
+  { value: 'solarPower', label: 'Solar Power' },
 ];
 
 const amenitiesKitchenTools = [
   { value: 'cup', label: 'Cup' },
   { value: 'fork', label: 'Fork' },
   { value: 'ladle', label: 'Ladle' },
+  { value: 'plates', label: 'Plates & Bowls' },
+  { value: 'potsPans', label: 'Pots & Pans' },
+  { value: 'microwave', label: 'Microwave' },
+  { value: 'oven', label: 'Oven' },
+  { value: 'fridge', label: 'Fridge' },
+  { value: 'kettle', label: 'Kettle' },
+  { value: 'toaster', label: 'Toaster' },
+  { value: 'dishwasher', label: 'Dishwasher' },
 ];
 
 const amenitiesEnvironment = [
   { value: 'riverside', label: 'Riverside' },
   { value: 'forest', label: 'Forest' },
   { value: 'mountainView', label: 'Mountain View' },
+  { value: 'garden', label: 'Garden' },
+  { value: 'lakeView', label: 'Lake View' },
+  { value: 'countryside', label: 'Countryside' },
+  { value: 'cityView', label: 'City View' },
+  { value: 'quietArea', label: 'Quiet Area' },
+  { value: 'balcony', label: 'Balcony' },
+  { value: 'yard', label: 'Yard' },
 ];
 
 const amenitiesActivities = [
@@ -278,6 +349,14 @@ const amenitiesActivities = [
   { value: 'hiking', label: 'Hiking' },
   { value: 'fishing', label: 'Fishing' },
   { value: 'horseRiding', label: 'Horse Riding' },
+  { value: 'biking', label: 'Biking' },
+  { value: 'camping', label: 'Camping' },
+  { value: 'skiing', label: 'Skiing' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'barbecue', label: 'Barbecue' },
+  { value: 'boardGames', label: 'Board Games' },
+  { value: 'swimming', label: 'Swimming' },
+  { value: 'photography', label: 'Photography' },
 ];
 
 const AMENITIES_TOTAL =
@@ -285,6 +364,96 @@ const AMENITIES_TOTAL =
   amenitiesKitchenTools.length +
   amenitiesEnvironment.length +
   amenitiesActivities.length;
+
+const amenityIconMap: Record<string, React.ReactNode> = {
+  carParking: <CarOutlined />,
+  internet: <WifiOutlined />,
+  smartTV: <DesktopOutlined />,
+  heating: <FireOutlined />,
+  airConditioning: <CloudOutlined />,
+  washerDryer: <CarryOutOutlined />,
+  workspace: <DesktopOutlined />,
+  safe: <SafetyCertificateOutlined />,
+  elevator: <ArrowUpOutlined />,
+  doorman: <TeamOutlined />,
+  pool: <RiseOutlined />,
+  storage: <InboxOutlined />,
+  fireplace: <FireOutlined />,
+  cctv: <VideoCameraOutlined />,
+  keyCard: <KeyOutlined />,
+  accessible: <HeartOutlined />,
+  furnished: <AppstoreOutlined />,
+  bikeStorage: <CarOutlined />,
+  solarPower: <SunOutlined />,
+  cup: <CoffeeOutlined />,
+  fork: <ForkOutlined />,
+  ladle: <ToolOutlined />,
+  plates: <AppstoreOutlined />,
+  potsPans: <ContainerOutlined />,
+  microwave: <ThunderboltOutlined />,
+  oven: <FireOutlined />,
+  fridge: <HddOutlined />,
+  kettle: <CoffeeOutlined />,
+  toaster: <ThunderboltOutlined />,
+  dishwasher: <ToolOutlined />,
+  riverside: <EnvironmentOutlined />,
+  forest: <ApartmentOutlined />,
+  mountainView: <RiseOutlined />,
+  garden: <BankOutlined />,
+  lakeView: <CloudOutlined />,
+  countryside: <GlobalOutlined />,
+  cityView: <BankOutlined />,
+  quietArea: <AudioMutedOutlined />,
+  balcony: <ApartmentOutlined />,
+  yard: <EnvironmentOutlined />,
+  ps5Gaming: <ThunderboltOutlined />,
+  hiking: <CompassOutlined />,
+  fishing: <RocketOutlined />,
+  horseRiding: <RocketOutlined />,
+  biking: <RocketOutlined />,
+  camping: <ApartmentOutlined />,
+  skiing: <FallOutlined />,
+  yoga: <HeartOutlined />,
+  barbecue: <FireOutlined />,
+  boardGames: <AppstoreOutlined />,
+  swimming: <RiseOutlined />,
+  photography: <CameraOutlined />,
+};
+
+function AmenityChipGroup({
+  options,
+  value = [],
+  onChange,
+  iconMap = amenityIconMap,
+}: {
+  options: { value: string; label: string }[];
+  value?: string[];
+  onChange?: (next: string[]) => void;
+  iconMap?: Record<string, React.ReactNode>;
+}) {
+  const toggle = (val: string) => {
+    const next = value.includes(val) ? value.filter((v) => v !== val) : [...value, val];
+    onChange?.(next);
+  };
+  return (
+    <div className="amenity-chip-grid">
+      {options.map((opt) => {
+        const selected = value.includes(opt.value);
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            className={`amenity-chip ${selected ? 'amenity-chip-selected' : ''}`}
+            onClick={() => toggle(opt.value)}
+          >
+            <span className="amenity-chip-icon">{iconMap[opt.value] ?? null}</span>
+            <span className="amenity-chip-label">{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const MAX_ADDITIONAL_SERVICES = 3;
 
@@ -434,7 +603,6 @@ const discountPercentOptions = [
   { value: 10, label: '10%' },
   { value: 15, label: '15%' },
   { value: 20, label: '20%' },
-  { value: 'custom', label: 'Custom' },
 ];
 
 const NightMoreNightsSelect = ({ name }: { name: number }) => {
@@ -489,73 +657,35 @@ const GuestLessGuestsSelect = ({ name }: { name: number }) => {
   );
 };
 
-const NightDiscountPercent = ({ name }: { name: number }) => {
-  const form = Form.useFormInstance();
-  const discountType = Form.useWatch(['nightDiscounts', name, 'discountPercentType']);
-  const isCustom = discountType === 'custom';
-  return (
-    <>
-      <Form.Item
-        name={[name, 'discountPercentType']}
-        label="Discount %"
-        rules={[{ required: true, message: 'Required' }]}
-        style={{ marginBottom: 0 }}
-      >
-        <Select
-          options={discountPercentOptions}
-          placeholder="Select"
-          style={{ width: '100%' }}
-          onChange={() => form?.setFieldValue(['nightDiscounts', name, 'discountPercentCustom'], undefined)}
-        />
-      </Form.Item>
-      {isCustom && (
-        <Form.Item
-          name={[name, 'discountPercentCustom']}
-          rules={[
-            { required: true, message: 'Enter 1-100' },
-            { type: 'number', min: 1, max: 100, message: '1-100' },
-          ]}
-        >
-          <InputNumber min={1} max={100} style={{ width: '100%' }} placeholder="1-100" addonAfter="%" />
-        </Form.Item>
-      )}
-    </>
-  );
-};
+const NightDiscountPercent = ({ name }: { name: number }) => (
+  <Form.Item
+    name={[name, 'discountPercentType']}
+    label="Discount %"
+    rules={[{ required: true, message: 'Required' }]}
+    style={{ marginBottom: 0 }}
+  >
+    <Select
+      options={discountPercentOptions}
+      placeholder="Select"
+      style={{ width: '100%' }}
+    />
+  </Form.Item>
+);
 
-const GuestDiscountPercent = ({ name }: { name: number }) => {
-  const form = Form.useFormInstance();
-  const discountType = Form.useWatch(['guestDiscounts', name, 'discountPercentType']);
-  const isCustom = discountType === 'custom';
-  return (
-    <>
-      <Form.Item
-        name={[name, 'discountPercentType']}
-        label="Discount %"
-        rules={[{ required: true, message: 'Required' }]}
-        style={{ marginBottom: 0 }}
-      >
-        <Select
-          options={discountPercentOptions}
-          placeholder="Select"
-          style={{ width: '100%' }}
-          onChange={() => form?.setFieldValue(['guestDiscounts', name, 'discountPercentCustom'], undefined)}
-        />
-      </Form.Item>
-      {isCustom && (
-        <Form.Item
-          name={[name, 'discountPercentCustom']}
-          rules={[
-            { required: true, message: 'Enter 1-100' },
-            { type: 'number', min: 1, max: 100, message: '1-100' },
-          ]}
-        >
-          <InputNumber min={1} max={100} style={{ width: '100%' }} placeholder="1-100" addonAfter="%" />
-        </Form.Item>
-      )}
-    </>
-  );
-};
+const GuestDiscountPercent = ({ name }: { name: number }) => (
+  <Form.Item
+    name={[name, 'discountPercentType']}
+    label="Discount %"
+    rules={[{ required: true, message: 'Required' }]}
+    style={{ marginBottom: 0 }}
+  >
+    <Select
+      options={discountPercentOptions}
+      placeholder="Select"
+      style={{ width: '100%' }}
+    />
+  </Form.Item>
+);
 
 export default function AddListing() {
   const navigate = useNavigate();
@@ -704,7 +834,9 @@ export default function AddListing() {
           guestDiscounts: [],
         }}
       >
-      <Card title="Basic Details">
+      <Row gutter={24}>
+        <Col xs={24} xl={20}>
+      <div id="basic-details"><Card title="Basic Details">
           <Form.Item label="Listing ID">
             <Input
               value={listingId}
@@ -743,9 +875,9 @@ export default function AddListing() {
           >
             <TextArea rows={4} placeholder="Enter description" />
           </Form.Item>
-      </Card>
+      </Card></div>
 
-      <Card title="Property Details" style={{ marginTop: 24 }}>
+      <div id="property-details"><Card title="Property Details" style={{ marginTop: 24 }}>
           <Row gutter={24}>
             <Col xs={24} lg={12}>
               <Form.Item
@@ -810,10 +942,10 @@ export default function AddListing() {
                 <InputNumber min={1} size="large" style={{ width: '100%' }} placeholder="1" />
               </Form.Item>
             </Col>
-          </Row>
-      </Card>
+            </Row>
+      </Card></div>
 
-      <Card title="Gallery" style={{ marginTop: 24 }}>
+      <div id="gallery"><Card title="Gallery" style={{ marginTop: 24 }}>
           {previewImageUrl && (
             <Image
               style={{ display: 'none' }}
@@ -847,6 +979,13 @@ export default function AddListing() {
               maxCount={15}
               accept="image/*"
               listType="picture-card"
+              beforeUpload={(file) => {
+                if (file.size && file.size > GALLERY_MAX_FILE_SIZE_BYTES) {
+                  message.error(`Each image must be under ${GALLERY_MAX_FILE_SIZE_MB}MB. "${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)}MB.`);
+                  return Upload.LIST_IGNORE;
+                }
+                return true;
+              }}
               previewFile={previewImageCover}
               onPreview={handleGalleryPreview}
               itemRender={(originNode, file, fileList) => {
@@ -879,12 +1018,12 @@ export default function AddListing() {
               <p className="ant-upload-drag-icon">
                 <UploadOutlined style={{ fontSize: 32 }} />
               </p>
-              <p className="ant-upload-text">Click or drag images to this area to upload (max 15). Drag thumbnails to reorder.</p>
+              <p className="ant-upload-text">Click or drag images to this area to upload (max 15, 5MB each). Drag thumbnails to reorder.</p>
             </Upload.Dragger>
           </Form.Item>
-      </Card>
+      </Card></div>
 
-      <Card title="Time Details" style={{ marginTop: 24 }}>
+      <div id="time-details"><Card title="Time Details" style={{ marginTop: 24 }}>
           <Form.Item
             name="timeDetailsMode"
             label=""
@@ -963,9 +1102,9 @@ export default function AddListing() {
               </Row>
             </>
           )}
-      </Card>
+      </Card></div>
 
-      <Card title="Location Details" style={{ marginTop: 24 }}>
+      <div id="location-details"><Card title="Location Details" style={{ marginTop: 24 }}>
           <Row gutter={24}>
             <Col xs={24} md={12}>
               <Form.Item
@@ -1019,9 +1158,9 @@ export default function AddListing() {
               style={{ width: '100%' }}
             />
           </Form.Item>
-      </Card>
+      </Card></div>
 
-      <Card title="Amenities" style={{ marginTop: 24 }}>
+      <div id="amenities"><Card title="Amenities" style={{ marginTop: 24 }}>
           <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
             Selected: {amenitiesSelected} &nbsp;·&nbsp; Unselected: {amenitiesUnselected}
           </Typography.Text>
@@ -1029,41 +1168,41 @@ export default function AddListing() {
             Interior
           </Typography.Text>
           <Form.Item name={['amenities', 'interior']} style={{ marginBottom: 24 }}>
-            <Checkbox.Group options={amenitiesInterior} />
+            <AmenityChipGroup options={amenitiesInterior} />
           </Form.Item>
 
           <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
             Kitchen Tools
           </Typography.Text>
           <Form.Item name={['amenities', 'kitchenTools']} style={{ marginBottom: 24 }}>
-            <Checkbox.Group options={amenitiesKitchenTools} />
+            <AmenityChipGroup options={amenitiesKitchenTools} />
           </Form.Item>
 
           <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
             Environment
           </Typography.Text>
           <Form.Item name={['amenities', 'environment']} style={{ marginBottom: 24 }}>
-            <Checkbox.Group options={amenitiesEnvironment} />
+            <AmenityChipGroup options={amenitiesEnvironment} />
           </Form.Item>
 
           <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
             Activities
           </Typography.Text>
           <Form.Item name={['amenities', 'activities']}>
-            <Checkbox.Group options={amenitiesActivities} />
+            <AmenityChipGroup options={amenitiesActivities} />
           </Form.Item>
-      </Card>
+      </Card></div>
 
-      <Card title="Video and Social URL" style={{ marginTop: 24 }}>
+      <div id="video-and-social-url"><Card title="Video and Social URL" style={{ marginTop: 24 }}>
           <Form.Item name="videoUrl" label="Video URL">
             <UrlInputWithButton placeholder="https://..." />
           </Form.Item>
           <Form.Item name="socialUrl" label="Social URL">
             <UrlInputWithButton placeholder="https://..." />
           </Form.Item>
-      </Card>
+      </Card></div>
 
-      <Card title="Additional Services" style={{ marginTop: 24 }}>
+      <div id="additional-services"><Card title="Additional Services" style={{ marginTop: 24 }}>
           <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
             Add up to {MAX_ADDITIONAL_SERVICES} services. Each can be active/inactive and includes name, price, charge type, image, and description.
           </Typography.Text>
@@ -1084,7 +1223,22 @@ export default function AddListing() {
                         </Form.Item>
                         <AdditionalServiceTitle name={name} form={form} />
                       </Space>
-                      <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} title="Remove service" />
+                      <Button
+                        type="text"
+                        danger
+                        icon={<DeleteOutlined />}
+                        title="Remove service"
+                        onClick={() => {
+                          Modal.confirm({
+                            title: 'Remove this service?',
+                            content: 'This service will be removed from the list. You can add it again later.',
+                            okText: 'Remove',
+                            okType: 'danger',
+                            cancelText: 'Cancel',
+                            onOk: () => remove(name),
+                          });
+                        }}
+                      />
                     </div>
                     <Row gutter={24}>
                       <Col xs={24} md={8}>
@@ -1164,9 +1318,9 @@ export default function AddListing() {
               </>
             )}
           </Form.List>
-      </Card>
+      </Card></div>
 
-      <Card title="Listing Rules" style={{ marginTop: 24 }}>
+      <div id="listing-rules"><Card title="Listing Rules" style={{ marginTop: 24 }}>
           <Form.Item name="listingRulesMode" label="" rules={[{ required: true }]}>
             <Radio.Group>
               <Radio value="template">Choose from templates</Radio>
@@ -1192,9 +1346,9 @@ export default function AddListing() {
               <TextArea rows={6} placeholder="Enter your listing rules (e.g. check-in times, house rules, cancellation policy)" />
             </Form.Item>
           )}
-      </Card>
+      </Card></div>
 
-      <Card title="Price Details" style={{ marginTop: 24 }}>
+      <div id="price-details"><Card title="Price Details" style={{ marginTop: 24 }}>
           <Form.List
             name="prices"
             rules={[
@@ -1265,9 +1419,18 @@ export default function AddListing() {
                       type="text"
                       danger
                       icon={<DeleteOutlined />}
-                      onClick={() => remove(name)}
                       disabled={fields.length === 1}
                       style={{ flexShrink: 0 }}
+                      onClick={() => {
+                        Modal.confirm({
+                          title: 'Remove this price row?',
+                          content: 'This price row will be removed. You can add another row if needed.',
+                          okText: 'Remove',
+                          okType: 'danger',
+                          cancelText: 'Cancel',
+                          onOk: () => remove(name),
+                        });
+                      }}
                     />
                   </div>
                 ))}
@@ -1282,9 +1445,9 @@ export default function AddListing() {
             );
             }}
           </Form.List>
-      </Card>
+      </Card></div>
 
-      <Card title="Discount Details" style={{ marginTop: 24 }}>
+      <div id="discount-details"><Card title="Discount Details" style={{ marginTop: 24 }}>
           <Form.Item
             name="discountsEnabled"
             label="Discounts Enabled"
@@ -1327,8 +1490,17 @@ export default function AddListing() {
                           type="text"
                           danger
                           icon={<DeleteOutlined />}
-                          onClick={() => remove(name)}
                           style={{ flexShrink: 0 }}
+                          onClick={() => {
+                            Modal.confirm({
+                              title: 'Remove this night discount?',
+                              content: 'This night-based discount will be removed.',
+                              okText: 'Remove',
+                              okType: 'danger',
+                              cancelText: 'Cancel',
+                              onOk: () => remove(name),
+                            });
+                          }}
                         />
                       </div>
                     ))}
@@ -1377,8 +1549,17 @@ export default function AddListing() {
                           type="text"
                           danger
                           icon={<DeleteOutlined />}
-                          onClick={() => remove(name)}
                           style={{ flexShrink: 0 }}
+                          onClick={() => {
+                            Modal.confirm({
+                              title: 'Remove this guest discount?',
+                              content: 'This guest-based discount will be removed.',
+                              okText: 'Remove',
+                              okType: 'danger',
+                              cancelText: 'Cancel',
+                              onOk: () => remove(name),
+                            });
+                          }}
                         />
                       </div>
                     ))}
@@ -1537,7 +1718,30 @@ export default function AddListing() {
               </Button>
             </Space>
           </Form.Item>
-      </Card>
+      </Card></div>
+
+        </Col>
+        <Col xs={24} xl={4}>
+          <div style={{ position: 'sticky', top: 24 }}>
+            <Anchor
+              affix={false}
+              items={[
+                { key: 'basic-details', href: '#basic-details', title: 'Basic Details' },
+                { key: 'property-details', href: '#property-details', title: 'Property Details' },
+                { key: 'gallery', href: '#gallery', title: 'Gallery' },
+                { key: 'time-details', href: '#time-details', title: 'Time Details' },
+                { key: 'location-details', href: '#location-details', title: 'Location Details' },
+                { key: 'amenities', href: '#amenities', title: 'Amenities' },
+                { key: 'video-and-social-url', href: '#video-and-social-url', title: 'Video and Social URL' },
+                { key: 'additional-services', href: '#additional-services', title: 'Additional Services' },
+                { key: 'listing-rules', href: '#listing-rules', title: 'Listing Rules' },
+                { key: 'price-details', href: '#price-details', title: 'Price Details' },
+                { key: 'discount-details', href: '#discount-details', title: 'Discount Details' },
+              ]}
+            />
+          </div>
+        </Col>
+      </Row>
       </Form>
     </>
   );
