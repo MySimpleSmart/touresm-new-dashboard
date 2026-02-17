@@ -13,10 +13,38 @@ import {
   Select,
   Switch,
   message,
+  Table,
+  Radio,
+  TimePicker,
+  Checkbox,
+  Upload,
 } from 'antd';
-import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, DeleteOutlined, SnippetsOutlined, UploadOutlined } from '@ant-design/icons';
+import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY } from '../constants/listingRules';
 
 const { Title } = Typography;
+
+const getRuleTemplateOptions = () => {
+  try {
+    const stored = localStorage.getItem(LISTING_RULES_STORAGE_KEY);
+    const templates = stored ? (JSON.parse(stored) as { key: string; name: string }[]) : [];
+    return templates.map((t) => ({ value: t.key, label: t.name }));
+  } catch {
+    return [];
+  }
+};
+
+const getDefaultSelectedTemplateId = () => {
+  try {
+    const defaultId = localStorage.getItem(DEFAULT_TEMPLATE_ID_KEY);
+    if (!defaultId) return undefined;
+    const stored = localStorage.getItem(LISTING_RULES_STORAGE_KEY);
+    const templates = stored ? (JSON.parse(stored) as { key: string }[]) : [];
+    return templates.some((t) => t.key === defaultId) ? defaultId : undefined;
+  } catch {
+    return undefined;
+  }
+};
 const { TextArea } = Input;
 
 const LISTING_ID_MIN = 100;
@@ -55,6 +83,136 @@ const periodOptions = [
   { value: 'monthly', label: 'Monthly' },
 ];
 
+const locationParentOptions = [
+  { value: 'arkhangai', label: 'Arkhangai Province' },
+  { value: 'darkhan-uul', label: 'Darkhan-Uul Province' },
+  { value: 'ulaanbaatar', label: 'Ulaanbaatar City' },
+  { value: 'orkhon', label: 'Orkhon Province' },
+];
+
+const locationChildrenByParent: Record<string, { value: string; label: string }[]> = {
+  arkhangai: [
+    { value: 'ondor-ulaan', label: 'Öndör-Ulaan Soum' },
+    { value: 'khotont', label: 'Khotont Soum' },
+    { value: 'tsetserleg', label: 'Tsetserleg Soum' },
+  ],
+  'darkhan-uul': [
+    { value: 'darkhan-city', label: 'Darkhan City' },
+    { value: 'zaluuchuud', label: 'Zaluuchuud' },
+    { value: 'nairamdal', label: 'Nairamdal' },
+    { value: 'khan-tugul', label: 'Khan Tugul' },
+  ],
+  ulaanbaatar: [
+    { value: 'sukhbaatar', label: 'Sukhbaatar District' },
+    { value: 'khan-uul', label: 'Khan-Uul District' },
+    { value: 'chingeltei', label: 'Chingeltei District' },
+  ],
+  orkhon: [
+    { value: 'erdenet', label: 'Erdenet City' },
+    { value: 'ar-mergen', label: 'Ar Mergen' },
+    { value: 'baylag', label: 'Baylag' },
+    { value: 'tugul', label: 'Tugul' },
+  ],
+};
+
+const familiarLocationSuggestions = [
+  'Talbai',
+  'Zaluuchuud ordon',
+  'Tsetserleg',
+  'Erdenet',
+  'Darkhan',
+  'Sukhbaatar',
+  'Chingeltei',
+  'Khan-Uul',
+  'Nairamdal',
+  'Khan Tugul',
+];
+
+const amenitiesInterior = [
+  { value: 'carParking', label: 'Car Parking' },
+  { value: 'internet', label: 'Internet' },
+  { value: 'smartTV', label: 'Smart TV' },
+  { value: 'heating', label: 'Heating' },
+  { value: 'airConditioning', label: 'Air Conditioning' },
+];
+
+const amenitiesKitchenTools = [
+  { value: 'cup', label: 'Cup' },
+  { value: 'fork', label: 'Fork' },
+  { value: 'ladle', label: 'Ladle' },
+];
+
+const amenitiesEnvironment = [
+  { value: 'riverside', label: 'Riverside' },
+  { value: 'forest', label: 'Forest' },
+  { value: 'mountainView', label: 'Mountain View' },
+];
+
+const amenitiesActivities = [
+  { value: 'ps5Gaming', label: 'PS5 Gaming' },
+  { value: 'hiking', label: 'Hiking' },
+  { value: 'fishing', label: 'Fishing' },
+  { value: 'horseRiding', label: 'Horse Riding' },
+];
+
+const AMENITIES_TOTAL =
+  amenitiesInterior.length +
+  amenitiesKitchenTools.length +
+  amenitiesEnvironment.length +
+  amenitiesActivities.length;
+
+const MAX_ADDITIONAL_SERVICES = 3;
+
+const chargeTypeOptions = [
+  { value: 'perGuest', label: 'Per guest' },
+  { value: 'perNight', label: 'Per night' },
+  { value: 'both', label: 'Both' },
+];
+
+const AdditionalServiceTitle = ({ name, form }: { name: number; form: ReturnType<typeof Form.useForm>[0] }) => {
+  const serviceName = Form.useWatch(['additionalServices', name, 'serviceName'], form);
+  const title = serviceName?.trim() || `Service ${name + 1}`;
+  return <Typography.Text type="secondary">{title}</Typography.Text>;
+};
+
+const UrlInputWithButton = ({
+  value,
+  onChange,
+  placeholder,
+  ...rest
+}: {
+  value?: string;
+  onChange?: (v: string) => void;
+  placeholder?: string;
+}) => (
+  <Input
+    value={value}
+    onChange={(e) => onChange?.(e.target.value)}
+    placeholder={placeholder}
+    addonAfter={
+      value ? (
+        <Button type="text" size="small" icon={<DeleteOutlined />} onClick={() => onChange?.('')} title="Remove" />
+      ) : (
+        <Button
+          type="text"
+          size="small"
+          icon={<SnippetsOutlined />}
+          title="Paste"
+          onClick={async () => {
+            try {
+              const t = await navigator.clipboard.readText();
+              onChange?.(t);
+            } catch {
+              message.error('Failed to paste');
+            }
+          }}
+        />
+      )
+    }
+    {...rest}
+  />
+);
+
 const PricePeriodSelect = ({ name }: { name: number }) => {
   const allPrices = Form.useWatch('prices') || [];
   const currentValue = allPrices[name]?.period;
@@ -85,6 +243,29 @@ const getDiscountPercentValue = (item: {
   if (t === 'custom') return item.discountPercentCustom ?? null;
   if (typeof t === 'number') return t;
   return null;
+};
+
+const computeBestDiscount = (
+  nights: number,
+  guests: number,
+  nightDiscounts: { moreNights?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[],
+  guestDiscounts: { lessGuests?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[]
+): { source: 'night' | 'guest' | null; percent: number } => {
+  const nightPct = nightDiscounts
+    .filter((d) => d.moreNights != null && nights >= d.moreNights)
+    .map((d) => getDiscountPercentValue(d))
+    .filter((p): p is number => p != null);
+  const bestNightPct = nightPct.length > 0 ? Math.max(...nightPct) : 0;
+  const guestPct = guestDiscounts
+    .filter((d) => d.lessGuests != null && guests <= d.lessGuests)
+    .map((d) => getDiscountPercentValue(d))
+    .filter((p): p is number => p != null);
+  const bestGuestPct = guestPct.length > 0 ? Math.max(...guestPct) : 0;
+  if (bestNightPct > 0 || bestGuestPct > 0) {
+    if (bestNightPct >= bestGuestPct) return { source: 'night', percent: bestNightPct };
+    return { source: 'guest', percent: bestGuestPct };
+  }
+  return { source: null, percent: 0 };
 };
 
 const validateProgressiveTiers = (
@@ -257,6 +438,57 @@ export default function AddListing() {
   const [listingId] = useState(() => generateListingId());
   const category = Form.useWatch('category', form);
   const discountsEnabled = Form.useWatch('discountsEnabled', form) ?? false;
+  const timeDetailsMode = Form.useWatch('timeDetailsMode', form) ?? 'all';
+  const listingRulesMode = Form.useWatch('listingRulesMode', form) ?? 'template';
+  const parentLocation = Form.useWatch('parentLocation', form);
+  const amenities = Form.useWatch('amenities', form) || {};
+  const amenitiesSelected =
+    (amenities.interior?.length ?? 0) +
+    (amenities.kitchenTools?.length ?? 0) +
+    (amenities.environment?.length ?? 0) +
+    (amenities.activities?.length ?? 0);
+  const amenitiesUnselected = AMENITIES_TOTAL - amenitiesSelected;
+  const prices = Form.useWatch('prices', form) || [];
+  const nightDiscounts = Form.useWatch('nightDiscounts', form) || [];
+  const guestDiscounts = Form.useWatch('guestDiscounts', form) || [];
+
+  const dailyRate = (() => {
+    const daily = (prices as { period?: string; price?: number }[]).find((p) => p?.period === 'daily');
+    return typeof daily?.price === 'number' && daily.price > 0 ? daily.price : null;
+  })();
+
+  const priceSummary = (prices as { period?: string; price?: number }[])
+    .filter((p) => p?.period && typeof p?.price === 'number' && p.price > 0)
+    .map((p) => ({
+      period: periodOptions.find((o) => o.value === p?.period)?.label ?? p?.period ?? '',
+      price: p?.price ?? 0,
+    }));
+
+  const nightRules = (nightDiscounts as { moreNights?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[])
+    .filter((d) => d.moreNights != null && getDiscountPercentValue(d) != null)
+    .map((d) => ({ nights: d.moreNights!, pct: getDiscountPercentValue(d)! }))
+    .sort((a, b) => a.nights - b.nights);
+
+  const guestRules = (guestDiscounts as { lessGuests?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[])
+    .filter((d) => d.lessGuests != null && getDiscountPercentValue(d) != null)
+    .map((d) => ({ guests: d.lessGuests!, pct: getDiscountPercentValue(d)! }))
+    .sort((a, b) => a.guests - b.guests);
+
+  const exampleScenarios = [
+    { nights: 3, guests: 2 },
+    { nights: 5, guests: 4 },
+    { nights: 7, guests: 2 },
+    { nights: 14, guests: 6 },
+  ];
+
+  useEffect(() => {
+    if (listingRulesMode === 'template') {
+      const defaultId = getDefaultSelectedTemplateId();
+      if (defaultId) {
+        form.setFieldValue('selectedTemplateId', defaultId);
+      }
+    }
+  }, [listingRulesMode, form]);
 
   useEffect(() => {
     if (discountsEnabled) {
@@ -266,7 +498,7 @@ export default function AddListing() {
         form.setFieldValue('nightDiscounts', [{ moreNights: nightOptions[0].value, discountPercentType: discountPercentOptions[0].value }]);
       }
       if (guest.length === 0) {
-        form.setFieldValue('guestDiscounts', [{ lessGuests: guestOptions[0].value, discountPercentType: discountPercentOptions[0].value }]);
+        form.setFieldValue('guestDiscounts', [{ lessGuests: 3, discountPercentType: discountPercentOptions[0].value }]);
       }
     }
   }, [discountsEnabled, form]);
@@ -312,6 +544,20 @@ export default function AddListing() {
           beds: 1,
           maxGuests: 1,
           discountsEnabled: false,
+          timeDetailsMode: 'all',
+          parentLocation: undefined,
+          childLocation: undefined,
+          familiarLocations: [],
+          amenities: {
+            interior: [],
+            kitchenTools: [],
+            environment: [],
+            activities: [],
+          },
+          additionalServices: [],
+          listingRulesMode: 'template',
+          selectedTemplateId: getDefaultSelectedTemplateId(),
+          customRules: undefined,
           prices: [{ period: 'daily', price: undefined }],
           nightDiscounts: [],
           guestDiscounts: [],
@@ -426,6 +672,316 @@ export default function AddListing() {
           </Row>
       </Card>
 
+      <Card title="Time Details" style={{ marginTop: 24 }}>
+          <Form.Item
+            name="timeDetailsMode"
+            label=""
+            rules={[{ required: true }]}
+          >
+            <Radio.Group>
+              <Radio value="weekdayWeekend">Weekdays & Weekends</Radio>
+              <Radio value="all">All Days</Radio>
+            </Radio.Group>
+          </Form.Item>
+
+          {timeDetailsMode === 'all' && (
+            <Row gutter={24}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="allDaysCheckIn"
+                  label="Check in"
+                  rules={[{ required: true, message: 'Required' }]}
+                >
+                  <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="allDaysCheckOut"
+                  label="Check out"
+                  rules={[{ required: true, message: 'Required' }]}
+                >
+                  <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
+
+          {timeDetailsMode === 'weekdayWeekend' && (
+            <>
+              <Row gutter={24}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="weekdaysCheckIn"
+                    label="Weekdays – Check in"
+                    rules={[{ required: true, message: 'Required' }]}
+                  >
+                    <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="weekdaysCheckOut"
+                    label="Weekdays – Check out"
+                    rules={[{ required: true, message: 'Required' }]}
+                  >
+                    <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="weekendsCheckIn"
+                    label="Weekends – Check in"
+                    rules={[{ required: true, message: 'Required' }]}
+                  >
+                    <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="weekendsCheckOut"
+                    label="Weekends – Check out"
+                    rules={[{ required: true, message: 'Required' }]}
+                  >
+                    <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </>
+          )}
+      </Card>
+
+      <Card title="Location Details" style={{ marginTop: 24 }}>
+          <Row gutter={24}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="parentLocation"
+                label="Parent Location"
+                rules={[{ required: true, message: 'Select parent location' }]}
+              >
+                <Select
+                  placeholder="Select province or city"
+                  options={locationParentOptions}
+                  allowClear
+                  onChange={() => form.setFieldValue('childLocation', undefined)}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="childLocation"
+                label="Child Location"
+                rules={[{ required: true, message: 'Select child location' }]}
+              >
+                <Select
+                  placeholder="Select district or soum"
+                  options={parentLocation ? locationChildrenByParent[parentLocation] ?? [] : []}
+                  allowClear
+                  disabled={!parentLocation}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item
+            name="exactLocation"
+            label="Exact Location"
+          >
+            <Input
+              placeholder="Address or coordinates — Google Maps API to be integrated later"
+            />
+          </Form.Item>
+          <Typography.Text type="secondary" style={{ display: 'block', marginTop: 4, marginBottom: 16, fontSize: 12 }}>
+            This field will use Google Maps API for pin/map selection in a future update.
+          </Typography.Text>
+          <Form.Item
+            name="familiarLocations"
+            label="Familiar Location"
+          >
+            <Select
+              mode="tags"
+              placeholder="Select or type (e.g. Talbai, Zaluuchuud ordon)"
+              options={familiarLocationSuggestions.map((s) => ({ value: s, label: s }))}
+              tokenSeparators={[',']}
+              style={{ width: '100%' }}
+            />
+          </Form.Item>
+      </Card>
+
+      <Card title="Amenities" style={{ marginTop: 24 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+            Selected: {amenitiesSelected} &nbsp;·&nbsp; Unselected: {amenitiesUnselected}
+          </Typography.Text>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            Interior
+          </Typography.Text>
+          <Form.Item name={['amenities', 'interior']} style={{ marginBottom: 24 }}>
+            <Checkbox.Group options={amenitiesInterior} />
+          </Form.Item>
+
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            Kitchen Tools
+          </Typography.Text>
+          <Form.Item name={['amenities', 'kitchenTools']} style={{ marginBottom: 24 }}>
+            <Checkbox.Group options={amenitiesKitchenTools} />
+          </Form.Item>
+
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            Environment
+          </Typography.Text>
+          <Form.Item name={['amenities', 'environment']} style={{ marginBottom: 24 }}>
+            <Checkbox.Group options={amenitiesEnvironment} />
+          </Form.Item>
+
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            Activities
+          </Typography.Text>
+          <Form.Item name={['amenities', 'activities']}>
+            <Checkbox.Group options={amenitiesActivities} />
+          </Form.Item>
+      </Card>
+
+      <Card title="Video and Social URL" style={{ marginTop: 24 }}>
+          <Form.Item name="videoUrl" label="Video URL">
+            <UrlInputWithButton placeholder="https://..." />
+          </Form.Item>
+          <Form.Item name="socialUrl" label="Social URL">
+            <UrlInputWithButton placeholder="https://..." />
+          </Form.Item>
+      </Card>
+
+      <Card title="Additional Services" style={{ marginTop: 24 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+            Add up to {MAX_ADDITIONAL_SERVICES} services. Each can be active/inactive and includes name, price, charge type, image, and description.
+          </Typography.Text>
+          <Form.List name="additionalServices">
+            {(fields, { add, remove }) => (
+              <>
+                {fields.map(({ key, name, ...restField }) => (
+                  <Card key={key} size="small" style={{ marginBottom: 16 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                      <Space>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'active']}
+                          valuePropName="checked"
+                          style={{ marginBottom: 0 }}
+                        >
+                          <Switch />
+                        </Form.Item>
+                        <AdditionalServiceTitle name={name} form={form} />
+                      </Space>
+                      <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} title="Remove service" />
+                    </div>
+                    <Row gutter={24}>
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'serviceName']}
+                          label="Service name"
+                          rules={[{ required: true, message: 'Required' }]}
+                        >
+                          <Input placeholder="Service name" style={{ width: '100%' }} />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'chargeType']}
+                          label="Charge Type"
+                          rules={[{ required: true, message: 'Required' }]}
+                        >
+                          <Select options={chargeTypeOptions} placeholder="Per guest / Per night / Both" style={{ width: '100%' }} />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'itemPrice']}
+                          label="Item Price"
+                          rules={[{ required: true, message: 'Required' }, { type: 'number', min: 0, message: 'Min 0' }]}
+                        >
+                          <InputNumber min={0} style={{ width: '100%' }} placeholder="0" addonBefore="₮" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'serviceImageBanner']}
+                          label="Service Image Banner"
+                          valuePropName="fileList"
+                          getValueFromEvent={(e) => {
+                            if (Array.isArray(e)) return e;
+                            if (e?.fileList) return e.fileList;
+                            return [];
+                          }}
+                        >
+                          <Upload
+                            listType="picture-card"
+                            maxCount={1}
+                            accept="image/*"
+                            beforeUpload={() => false}
+                          >
+                            <button type="button" style={{ border: 0, background: 'none' }}>
+                              <UploadOutlined />
+                              <div style={{ marginTop: 8 }}>Upload</div>
+                            </button>
+                          </Upload>
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'serviceDescription']}
+                          label="Service Description"
+                        >
+                          <TextArea rows={3} placeholder="Describe this service" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  </Card>
+                ))}
+                {fields.length < MAX_ADDITIONAL_SERVICES && (
+                  <Form.Item>
+                    <Button type="dashed" onClick={() => add({ active: true })} icon={<PlusOutlined />} block>
+                      Add a new service
+                    </Button>
+                  </Form.Item>
+                )}
+              </>
+            )}
+          </Form.List>
+      </Card>
+
+      <Card title="Listing Rules" style={{ marginTop: 24 }}>
+          <Form.Item name="listingRulesMode" label="" rules={[{ required: true }]}>
+            <Radio.Group>
+              <Radio value="template">Choose from templates</Radio>
+              <Radio value="custom">Create custom rule</Radio>
+            </Radio.Group>
+          </Form.Item>
+          {listingRulesMode === 'template' && (
+            <Form.Item
+              name="selectedTemplateId"
+              label="Saved template"
+              rules={[{ required: true, message: 'Select a template' }]}
+            >
+              <Select
+                placeholder="Select a template"
+                allowClear
+                options={getRuleTemplateOptions()}
+                notFoundContent="No templates saved yet. Add templates in Listing Rules."
+              />
+            </Form.Item>
+          )}
+          {listingRulesMode === 'custom' && (
+            <Form.Item name="customRules" label="Custom rule">
+              <TextArea rows={6} placeholder="Enter your listing rules (e.g. check-in times, house rules, cancellation policy)" />
+            </Form.Item>
+          )}
+      </Card>
+
       <Card title="Price Details" style={{ marginTop: 24 }}>
           <Form.List
             name="prices"
@@ -489,7 +1045,7 @@ export default function AddListing() {
                           step={0.01}
                           style={{ width: '100%' }}
                           placeholder="0.00"
-                          addonBefore="$"
+                          addonBefore="₮"
                         />
                       </Form.Item>
                     </div>
@@ -632,10 +1188,137 @@ export default function AddListing() {
             </>
           )}
 
+          <Card
+            title="Smart Price & Discount Calculation Preview"
+            style={{
+              marginTop: 24,
+              borderLeft: '4px solid #ed1c3c',
+              backgroundColor: '#fff7f8',
+            }}
+          >
+            <Space direction="vertical" size="large" style={{ width: '100%' }}>
+              <div>
+                <Typography.Text strong>Price Summary</Typography.Text>
+                {priceSummary.length > 0 ? (
+                  <Table
+                    size="small"
+                    dataSource={priceSummary}
+                    columns={[
+                      { title: 'Period', dataIndex: 'period', key: 'period', width: 120 },
+                      {
+                        title: 'Price',
+                        dataIndex: 'price',
+                        key: 'price',
+                        render: (v: number) => `₮${v.toFixed(2)}`,
+                      },
+                    ]}
+                    pagination={false}
+                    style={{ marginTop: 8 }}
+                  />
+                ) : (
+                  <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+                    Add prices above to see summary.
+                  </Typography.Text>
+                )}
+              </div>
+
+              {discountsEnabled && (nightRules.length > 0 || guestRules.length > 0) && (
+                <div>
+                  <Typography.Text strong>Discount Rules</Typography.Text>
+                  <Row gutter={24} style={{ marginTop: 8 }}>
+                    {nightRules.length > 0 && (
+                      <Col span={12}>
+                        <Typography.Text type="secondary">Night Based:</Typography.Text>
+                        <ul style={{ margin: '4px 0 0 0', paddingLeft: 20 }}>
+                          {nightRules.map((r) => (
+                            <li key={r.nights}>
+                              {r.nights}+ nights → {r.pct}% off
+                            </li>
+                          ))}
+                        </ul>
+                      </Col>
+                    )}
+                    {guestRules.length > 0 && (
+                      <Col span={12}>
+                        <Typography.Text type="secondary">Guest Based:</Typography.Text>
+                        <ul style={{ margin: '4px 0 0 0', paddingLeft: 20 }}>
+                          {guestRules.map((r) => (
+                            <li key={r.guests}>
+                              Up to {r.guests} guests → {r.pct}% off
+                            </li>
+                          ))}
+                        </ul>
+                      </Col>
+                    )}
+                  </Row>
+                  <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
+                    Only the best qualifying discount applies (no stacking).
+                  </Typography.Text>
+                </div>
+              )}
+
+              <div>
+                <Typography.Text strong>Example Calculations</Typography.Text>
+                {dailyRate != null ? (
+                  <Table
+                    size="small"
+                    dataSource={exampleScenarios}
+                    rowKey={(r) => `${r.nights}-${r.guests}`}
+                    columns={[
+                      { title: 'Nights', dataIndex: 'nights', key: 'nights', width: 70 },
+                      { title: 'Guests', dataIndex: 'guests', key: 'guests', width: 70 },
+                      {
+                        title: 'Base',
+                        key: 'base',
+                        render: (_: unknown, r: { nights: number }) =>
+                          `₮${(dailyRate * r.nights).toFixed(2)}`,
+                      },
+                      {
+                        title: 'Discount',
+                        key: 'discount',
+                        render: (_: unknown, r: { nights: number; guests: number }) => {
+                          const { source, percent } = computeBestDiscount(
+                            r.nights,
+                            r.guests,
+                            nightRules.map((x) => ({ moreNights: x.nights, discountPercentType: x.pct })),
+                            guestRules.map((x) => ({ lessGuests: x.guests, discountPercentType: x.pct }))
+                          );
+                          if (percent === 0) return '—';
+                          return `${source === 'night' ? 'Night' : 'Guest'} ${percent}%`;
+                        },
+                      },
+                      {
+                        title: 'Final',
+                        key: 'final',
+                        render: (_: unknown, r: { nights: number; guests: number }) => {
+                          const base = dailyRate * r.nights;
+                          const { percent } = computeBestDiscount(
+                            r.nights,
+                            r.guests,
+                            nightRules.map((x) => ({ moreNights: x.nights, discountPercentType: x.pct })),
+                            guestRules.map((x) => ({ lessGuests: x.guests, discountPercentType: x.pct }))
+                          );
+                          const final = base * (1 - percent / 100);
+                          return `₮${final.toFixed(2)}`;
+                        },
+                      },
+                    ]}
+                    pagination={false}
+                    style={{ marginTop: 8 }}
+                  />
+                ) : (
+                  <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+                    Add a daily price to see calculations.
+                  </Typography.Text>
+                )}
+              </div>
+            </Space>
+          </Card>
+
           <Form.Item style={{ marginTop: 24, display: 'flex', justifyContent: 'flex-end' }}>
             <Space>
               <Button type="primary" htmlType="submit" size="large">
-                Create Listing
+                Preview
               </Button>
               <Button size="large" onClick={() => navigate('/listings')}>
                 Cancel

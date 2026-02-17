@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { useTheme } from '../contexts/ThemeContext';
 import {
   Layout,
   Menu,
@@ -13,11 +14,16 @@ import {
   UnorderedListOutlined,
   BarChartOutlined,
   SettingOutlined,
+  FileTextOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
   LogoutOutlined,
   DownOutlined,
+  SunOutlined,
+  MoonOutlined,
+  QuestionCircleOutlined,
+  BellOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 
@@ -25,9 +31,9 @@ const { Header, Sider, Content } = Layout;
 
 const menuItems: MenuProps['items'] = [
   { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
-  { key: '/listings', icon: <UnorderedListOutlined />, label: 'Listings' },
   { key: 'analytics', icon: <BarChartOutlined />, label: 'Analytics' },
-  { key: 'settings', icon: <SettingOutlined />, label: 'Settings' },
+  { key: '/listings', icon: <UnorderedListOutlined />, label: 'Listings' },
+  { key: '/listing-rules', icon: <FileTextOutlined />, label: 'Listing Rules' },
 ];
 
 const userMenuItems: MenuProps['items'] = [
@@ -61,7 +67,6 @@ const UserDropdown = () => (
     <Button
       type="text"
       style={{
-        marginLeft: 'auto',
         display: 'flex',
         alignItems: 'center',
         gap: 8,
@@ -80,8 +85,15 @@ export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { toggleTheme, isDark } = useTheme();
   const { token: { colorBgContainer, borderRadiusLG } } = theme.useToken();
-  const selectedKey = location.pathname.startsWith('/listings') ? '/listings' : '/';
+  const selectedKey = location.pathname.startsWith('/listings/add')
+    ? '/listings'
+    : location.pathname.startsWith('/listings')
+      ? '/listings'
+      : location.pathname === '/listing-rules'
+        ? '/listing-rules'
+        : '/';
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -115,7 +127,7 @@ export default function MainLayout() {
           items={menuItems}
           style={{ borderRight: 0 }}
           onClick={({ key }) => {
-            if (key === '/' || key === '/listings') navigate(key);
+            if (key === '/' || key === '/listings' || key === '/listing-rules') navigate(key);
           }}
         />
       </Sider>
@@ -136,7 +148,17 @@ export default function MainLayout() {
             onClick={() => setCollapsed(!collapsed)}
             style={{ fontSize: 18, marginLeft: -8 }}
           />
-          <UserDropdown />
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Button
+              type="text"
+              icon={isDark ? <SunOutlined /> : <MoonOutlined />}
+              onClick={toggleTheme}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+            />
+            <Button type="text" icon={<QuestionCircleOutlined />} title="Support" />
+            <Button type="text" icon={<BellOutlined />} title="Notifications" />
+            <UserDropdown />
+          </div>
         </Header>
         <Content
           style={{
