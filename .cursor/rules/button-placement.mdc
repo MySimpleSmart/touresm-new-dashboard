@@ -1,0 +1,13 @@
+---
+description: Button placement rule for Touresm Dashboard
+globs: ["**/*.tsx", "**/*.jsx"]
+---
+
+# Button Placement
+
+Buttons must always be placed on the **right-hand side**, never on the left.
+
+- Page headers: Title on left, action buttons (Back, Save, etc.) on right
+- Form actions: Submit and Cancel buttons aligned to the right using `justifyContent: 'flex-end'`
+- Table action columns: Use `align: 'right'` for the Actions column
+- Button groups: Use `display: 'flex'` with `justifyContent: 'flex-end'` or `marginLeft: 'auto'` to push to the right
