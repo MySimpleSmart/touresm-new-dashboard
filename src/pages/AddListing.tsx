@@ -18,9 +18,21 @@ import {
   TimePicker,
   Checkbox,
   Upload,
+  Image,
 } from 'antd';
-import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, DeleteOutlined, SnippetsOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CopyOutlined, PlusOutlined, DeleteOutlined, SnippetsOutlined, UploadOutlined, HolderOutlined } from '@ant-design/icons';
+import type { UploadFile } from 'antd';
 import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY } from '../constants/listingRules';
+
+const GALLERY_REORDER_TYPE = 'application/x-gallery-reorder';
+
+const createDragPreview = () => {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:-9999px;width:100px;height:100px;background:rgba(255,255,255,0.95);border:2px solid #ed1c3c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.35);pointer-events:none;';
+  el.innerHTML = '<span style="position:absolute;top:8px;left:8px;color:#ed1c3c;font-size:12px;opacity:0.7;">Move</span>';
+  document.body.appendChild(el);
+  return el;
+};
 
 const { Title } = Typography;
 
@@ -46,6 +58,119 @@ const getDefaultSelectedTemplateId = () => {
   }
 };
 const { TextArea } = Input;
+
+/** Preview image as square thumbnail with cover (fill/crop) instead of Ant Design's default contain (letterbox) */
+const previewImageCover = (file: File | Blob): Promise<string> =>
+  new Promise((resolve) => {
+    if (!file.type?.startsWith('image/')) {
+      resolve('');
+      return;
+    }
+    if (file.type === 'image/gif') {
+      const reader = new FileReader();
+      reader.onload = () => resolve((reader.result as string) || '');
+      reader.readAsDataURL(file);
+      return;
+    }
+    const img = new window.Image();
+    img.onload = () => {
+      const size = 200;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve('');
+        return;
+      }
+      const { width, height } = img;
+      const scale = Math.max(size / width, size / height);
+      const sw = size / scale;
+      const sh = size / scale;
+      const sx = (width - sw) / 2;
+      const sy = (height - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL();
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      resolve(dataUrl);
+    };
+    img.onerror = () => resolve('');
+    img.src = URL.createObjectURL(file);
+  });
+
+const arrayMove = <T,>(arr: T[], from: number, to: number): T[] => {
+  const result = [...arr];
+  const [removed] = result.splice(from, 1);
+  result.splice(to, 0, removed);
+  return result;
+};
+
+const SortableUploadItem = ({
+  originNode,
+  index,
+  onReorder,
+}: {
+  originNode: React.ReactElement;
+  file: UploadFile;
+  index: number;
+  fileList: UploadFile[];
+  onReorder: (from: number, to: number) => void;
+}) => {
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.setData(GALLERY_REORDER_TYPE, String(index));
+    e.dataTransfer.effectAllowed = 'move';
+    const preview = createDragPreview();
+    e.dataTransfer.setDragImage(preview, 50, 50);
+    setTimeout(() => preview.remove(), 0);
+    setIsDragging(true);
+  };
+  const handleDragEnd = () => {
+    setIsDragging(false);
+    setIsDragOver(false);
+  };
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (e.dataTransfer.types.includes(GALLERY_REORDER_TYPE)) {
+      setIsDragOver(true);
+    }
+  };
+  const handleDragLeave = () => setIsDragOver(false);
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const from = parseInt(e.dataTransfer.getData(GALLERY_REORDER_TYPE), 10);
+    if (from === index || isNaN(from)) return;
+    onReorder(from, index);
+  };
+
+  return (
+    <div
+      draggable
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className="gallery-sortable-item"
+      data-dragging={isDragging}
+      data-drag-over={isDragOver}
+      style={{
+        position: 'relative',
+        cursor: isDragging ? 'grabbing' : 'grab',
+        transition: 'opacity 0.2s, transform 0.2s, outline 0.15s',
+      }}
+    >
+      <span style={{ position: 'absolute', top: 4, left: 4, zIndex: 10, color: 'rgba(255,255,255,0.85)' }}>
+        <HolderOutlined />
+      </span>
+      {originNode}
+    </div>
+  );
+};
 
 const LISTING_ID_MIN = 100;
 const LISTING_ID_MAX = 999;
@@ -451,6 +576,21 @@ export default function AddListing() {
   const prices = Form.useWatch('prices', form) || [];
   const nightDiscounts = Form.useWatch('nightDiscounts', form) || [];
   const guestDiscounts = Form.useWatch('guestDiscounts', form) || [];
+  const gallery = Form.useWatch('gallery', form) || [];
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState('');
+
+  const handleGalleryPreview = (file: { url?: string; thumbUrl?: string; response?: { url?: string } }) => {
+    const originalUrl = file.url || file.response?.url;
+    const url = originalUrl || file.thumbUrl || '';
+    setPreviewImageUrl(url);
+    setPreviewOpen(true);
+  };
+
+  const handleGalleryReorder = (fromIndex: number, toIndex: number) => {
+    const newList = arrayMove(gallery, fromIndex, toIndex);
+    form.setFieldsValue({ gallery: newList });
+  };
 
   const dailyRate = (() => {
     const daily = (prices as { period?: string; price?: number }[]).find((p) => p?.period === 'daily');
@@ -554,6 +694,7 @@ export default function AddListing() {
             environment: [],
             activities: [],
           },
+          gallery: [],
           additionalServices: [],
           listingRulesMode: 'template',
           selectedTemplateId: getDefaultSelectedTemplateId(),
@@ -670,6 +811,77 @@ export default function AddListing() {
               </Form.Item>
             </Col>
           </Row>
+      </Card>
+
+      <Card title="Gallery" style={{ marginTop: 24 }}>
+          {previewImageUrl && (
+            <Image
+              style={{ display: 'none' }}
+              src={previewImageUrl}
+              preview={{
+                visible: previewOpen,
+                onVisibleChange: (visible) => setPreviewOpen(visible),
+              }}
+            />
+          )}
+          <Form.Item
+            name="gallery"
+            label={
+              <span>
+                Listing images
+                <Typography.Text type="secondary" style={{ marginLeft: 8, fontWeight: 'normal' }}>
+                  ({gallery.length} / 15)
+                </Typography.Text>
+              </span>
+            }
+            valuePropName="fileList"
+            getValueFromEvent={(e) => {
+              if (Array.isArray(e)) return e;
+              if (e?.fileList) return e.fileList;
+              return [];
+            }}
+          >
+            <Upload.Dragger
+              className={gallery.length >= 15 ? 'gallery-at-max' : ''}
+              multiple
+              maxCount={15}
+              accept="image/*"
+              listType="picture-card"
+              previewFile={previewImageCover}
+              onPreview={handleGalleryPreview}
+              itemRender={(originNode, file, fileList) => {
+                const idx = fileList.findIndex((f: UploadFile) => f.uid === file.uid);
+                if (idx < 0) return originNode;
+                return (
+                  <SortableUploadItem
+                    originNode={originNode}
+                    file={file}
+                    index={idx}
+                    fileList={fileList}
+                    onReorder={handleGalleryReorder}
+                  />
+                );
+              }}
+              style={{ width: '100%' }}
+              customRequest={({ file, onProgress, onSuccess }) => {
+                let percent = 0;
+                const timer = setInterval(() => {
+                  percent += 10;
+                  onProgress?.({ percent });
+                  if (percent >= 100) {
+                    clearInterval(timer);
+                    const url = file instanceof File ? URL.createObjectURL(file) : '';
+                    onSuccess?.({ url }, file as File & { url?: string });
+                  }
+                }, 80);
+              }}
+            >
+              <p className="ant-upload-drag-icon">
+                <UploadOutlined style={{ fontSize: 32 }} />
+              </p>
+              <p className="ant-upload-text">Click or drag images to this area to upload (max 15). Drag thumbnails to reorder.</p>
+            </Upload.Dragger>
+          </Form.Item>
       </Card>
 
       <Card title="Time Details" style={{ marginTop: 24 }}>
