@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, useBlocker } from 'react-router-dom';
+import dayjs from 'dayjs';
 import {
   Anchor,
   Card,
@@ -20,6 +21,7 @@ import {
   TimePicker,
   Upload,
   Image,
+  Tag,
 } from 'antd';
 import {
   ArrowLeftOutlined,
@@ -62,7 +64,15 @@ import {
   FallOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
-import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY } from '../constants/listingRules';
+import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY, PREVIEW_DRAFT_KEY } from '../constants/listingRules';
+import type { StoredListing } from '../utils/listingStorage';
+import {
+  serializeListingForStorage,
+  addListing,
+  updateListing,
+  getListingById,
+  storedDataToFormValues,
+} from '../utils/listingStorage';
 
 const GALLERY_REORDER_TYPE = 'application/x-gallery-reorder';
 const GALLERY_MAX_FILE_SIZE_MB = 5;
@@ -689,8 +699,12 @@ const GuestDiscountPercent = ({ name }: { name: number }) => (
 
 export default function AddListing() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [form] = Form.useForm();
-  const [listingId] = useState(() => generateListingId());
+  const editId = searchParams.get('edit');
+  const [listingId] = useState(() => editId ?? generateListingId());
+  const [isEditMode] = useState(!!editId);
   const category = Form.useWatch('category', form);
   const discountsEnabled = Form.useWatch('discountsEnabled', form) ?? false;
   const timeDetailsMode = Form.useWatch('timeDetailsMode', form) ?? 'all';
@@ -707,14 +721,55 @@ export default function AddListing() {
   const nightDiscounts = Form.useWatch('nightDiscounts', form) || [];
   const guestDiscounts = Form.useWatch('guestDiscounts', form) || [];
   const gallery = Form.useWatch('gallery', form) || [];
+  const additionalServices = Form.useWatch('additionalServices', form) || [];
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState('');
+  const [isDirty, setIsDirty] = useState(false);
 
-  const handleGalleryPreview = (file: { url?: string; thumbUrl?: string; response?: { url?: string } }) => {
-    const originalUrl = file.url || file.response?.url;
-    const url = originalUrl || file.thumbUrl || '';
+  const blocker = useBlocker(
+    ({ nextLocation }) =>
+      !!isDirty &&
+      nextLocation != null &&
+      nextLocation.pathname !== '/listings/preview'
+  );
+  useEffect(() => {
+    if (blocker.state === 'blocked') {
+      Modal.confirm({
+        title: 'Unsaved changes',
+        content: 'You have unsaved changes. Leave anyway?',
+        okText: 'Leave',
+        cancelText: 'Stay',
+        onOk: () => blocker.proceed(),
+        onCancel: () => blocker.reset(),
+      });
+    }
+  }, [blocker.state, blocker]);
+
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (isDirty) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isDirty]);
+
+  const handleImagePreview = (file: { url?: string; thumbUrl?: string; response?: { url?: string }; originFileObj?: File }) => {
+    // Use full image for modal: prefer originFileObj (full file) over thumbUrl (thumbnail from previewFile)
+    let url = '';
+    if (file.originFileObj instanceof File) {
+      url = URL.createObjectURL(file.originFileObj);
+    } else {
+      url = file.url || file.response?.url || file.thumbUrl || '';
+    }
     setPreviewImageUrl(url);
     setPreviewOpen(true);
+  };
+
+  const handlePreviewClose = (visible: boolean) => {
+    if (!visible && previewImageUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(previewImageUrl);
+    }
+    setPreviewOpen(visible);
   };
 
   const handleGalleryReorder = (fromIndex: number, toIndex: number) => {
@@ -751,6 +806,58 @@ export default function AddListing() {
     { nights: 14, guests: 6 },
   ];
 
+  const parseTimeValues = (values: Record<string, unknown>) => {
+    const parseTime = (val: unknown): dayjs.Dayjs | undefined => {
+      if (val == null) return undefined;
+      if (typeof val === 'string' && /^\d{1,2}:\d{2}$/.test(val)) {
+        const d = dayjs(`1970-01-01T${val}:00`);
+        return d.isValid() ? d : undefined;
+      }
+      const d = dayjs(val as string);
+      return d.isValid() ? d : undefined;
+    };
+    const allIn = parseTime(values.allDaysCheckIn);
+    const allOut = parseTime(values.allDaysCheckOut);
+    if (allIn) values.allDaysCheckIn = allIn;
+    if (allOut) values.allDaysCheckOut = allOut;
+    const wdIn = parseTime(values.weekdaysCheckIn ?? values.weekdayCheckIn);
+    const wdOut = parseTime(values.weekdaysCheckOut ?? values.weekdayCheckOut);
+    if (wdIn) values.weekdaysCheckIn = wdIn;
+    if (wdOut) values.weekdaysCheckOut = wdOut;
+    const weIn = parseTime(values.weekendsCheckIn ?? values.weekendCheckIn);
+    const weOut = parseTime(values.weekendsCheckOut ?? values.weekendCheckOut);
+    if (weIn) values.weekendsCheckIn = weIn;
+    if (weOut) values.weekendsCheckOut = weOut;
+  };
+
+  useEffect(() => {
+    const fromPreview = (location.state as { fromPreview?: boolean })?.fromPreview;
+    if (fromPreview) {
+      try {
+        const raw = sessionStorage.getItem(PREVIEW_DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw) as StoredListing;
+          if (draft?.data) {
+            const values = storedDataToFormValues(draft.data);
+            parseTimeValues(values);
+            form.setFieldsValue(values);
+          }
+        }
+      } catch {
+        message.error('Could not load draft from preview');
+      }
+      return;
+    }
+    if (editId) {
+      const listing = getListingById(editId);
+      if (listing?.data) {
+        const values = storedDataToFormValues(listing.data);
+        parseTimeValues(values);
+        form.setFieldsValue(values);
+      }
+    }
+  }, [editId, location.state, form]);
+
   useEffect(() => {
     if (listingRulesMode === 'template') {
       const defaultId = getDefaultSelectedTemplateId();
@@ -773,7 +880,13 @@ export default function AddListing() {
     }
   }, [discountsEnabled, form]);
 
-  const onFinish = (values: Record<string, unknown>) => {
+  const handlePreview = async () => {
+    try {
+      await form.validateFields();
+    } catch {
+      return;
+    }
+    const values = form.getFieldsValue();
     if (values.discountsEnabled) {
       const nightItems = (values.nightDiscounts || []) as { moreNights?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[];
       const guestItems = (values.guestDiscounts || []) as { lessGuests?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[];
@@ -786,20 +899,92 @@ export default function AddListing() {
         return;
       }
     }
-    // TODO: persist via backend when integrated
-    navigate('/listings');
+    try {
+      const stored = await serializeListingForStorage(values, listingId);
+      sessionStorage.setItem(PREVIEW_DRAFT_KEY, JSON.stringify(stored));
+      navigate('/listings/preview');
+    } catch (e) {
+      message.error('Failed to prepare preview');
+      console.error(e);
+    }
+  };
+
+  const onFinish = async (values: Record<string, unknown>) => {
+    if (values.discountsEnabled) {
+      const nightItems = (values.nightDiscounts || []) as { moreNights?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[];
+      const guestItems = (values.guestDiscounts || []) as { lessGuests?: number; discountPercentType?: number | 'custom'; discountPercentCustom?: number }[];
+      if (!validateProgressiveTiers(nightItems, 'moreNights')) {
+        message.error('Night discounts: higher nights threshold must have equal or greater discount');
+        return;
+      }
+      if (!validateProgressiveTiers(guestItems, 'lessGuests')) {
+        message.error('Guest discounts: higher guest threshold must have equal or greater discount');
+        return;
+      }
+    }
+    try {
+      let stored = await serializeListingForStorage(values, listingId);
+      try {
+        if (isEditMode) {
+          updateListing(stored);
+          message.success('Listing updated (local storage)');
+        } else {
+          addListing(stored);
+          message.success('Listing saved (local storage)');
+        }
+        navigate('/listings');
+      } catch (saveErr) {
+        const isQuota = saveErr instanceof Error && saveErr.message === 'STORAGE_QUOTA_EXCEEDED';
+        if (isQuota) {
+          stored = await serializeListingForStorage(values, listingId, true);
+          if (isEditMode) {
+            updateListing(stored);
+            message.warning('Listing updated without images (storage limit). Images will need to be re-added.');
+          } else {
+            addListing(stored);
+            message.warning('Listing saved without images (storage limit). Images will need to be re-added.');
+          }
+          navigate('/listings');
+        } else {
+          throw saveErr;
+        }
+      }
+    } catch (e) {
+      message.error('Failed to save listing');
+      console.error(e);
+    }
   };
 
   return (
     <>
       <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
-        <Title level={4} style={{ margin: 0 }}>
-          Add Listing
-        </Title>
+        <Space align="center">
+          <Title level={4} style={{ margin: 0 }}>
+            {isEditMode ? 'Edit Listing' : 'Add Listing'}
+          </Title>
+          {isEditMode && editId && (() => {
+            const listing = getListingById(editId);
+            return listing ? (
+              <Tag color={listing.status === 'Published' ? 'green' : 'default'}>{listing.status || 'Draft'}</Tag>
+            ) : null;
+          })()}
+        </Space>
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
-          onClick={() => navigate('/listings')}
+          onClick={() => {
+            if (isDirty) {
+              Modal.confirm({
+                title: 'Unsaved changes',
+                content: 'You have unsaved changes. Leave anyway?',
+                okText: 'Leave',
+                cancelText: 'Stay',
+                onOk: () => navigate('/listings'),
+              });
+            } else {
+              navigate('/listings');
+            }
+          }}
         >
           Back
         </Button>
@@ -809,6 +994,7 @@ export default function AddListing() {
         form={form}
         layout="vertical"
         onFinish={onFinish}
+        onValuesChange={() => setIsDirty(true)}
         initialValues={{
           rooms: 1,
           beds: 1,
@@ -922,7 +1108,11 @@ export default function AddListing() {
               </Form.Item>
             </Col>
             <Col xs={12} sm={6}>
-              <Form.Item name="rooms" label="Rooms">
+              <Form.Item
+                name="rooms"
+                label="Rooms"
+                rules={[{ required: true, message: 'Required' }, { type: 'number', min: 1, message: 'Min 1' }]}
+              >
                 <InputNumber
                   min={1}
                   size="large"
@@ -933,12 +1123,20 @@ export default function AddListing() {
               </Form.Item>
             </Col>
             <Col xs={12} sm={6}>
-              <Form.Item name="beds" label="Beds">
+              <Form.Item
+                name="beds"
+                label="Beds"
+                rules={[{ required: true, message: 'Required' }, { type: 'number', min: 1, message: 'Min 1' }]}
+              >
                 <InputNumber min={1} size="large" style={{ width: '100%' }} placeholder="1" />
               </Form.Item>
             </Col>
             <Col xs={12} sm={6}>
-              <Form.Item name="maxGuests" label="Max guests">
+              <Form.Item
+                name="maxGuests"
+                label="Max guests"
+                rules={[{ required: true, message: 'Required' }, { type: 'number', min: 1, message: 'Min 1' }]}
+              >
                 <InputNumber min={1} size="large" style={{ width: '100%' }} placeholder="1" />
               </Form.Item>
             </Col>
@@ -952,7 +1150,7 @@ export default function AddListing() {
               src={previewImageUrl}
               preview={{
                 visible: previewOpen,
-                onVisibleChange: (visible) => setPreviewOpen(visible),
+                onVisibleChange: handlePreviewClose,
               }}
             />
           )}
@@ -972,6 +1170,15 @@ export default function AddListing() {
               if (e?.fileList) return e.fileList;
               return [];
             }}
+            rules={[
+              {
+                validator: (_, value) => {
+                  const list = Array.isArray(value) ? value : [];
+                  if (list.length < 1) return Promise.reject(new Error('Add at least 1 image'));
+                  return Promise.resolve();
+                },
+              },
+            ]}
           >
             <Upload.Dragger
               className={gallery.length >= 15 ? 'gallery-at-max' : ''}
@@ -987,7 +1194,7 @@ export default function AddListing() {
                 return true;
               }}
               previewFile={previewImageCover}
-              onPreview={handleGalleryPreview}
+              onPreview={handleImagePreview}
               itemRender={(originNode, file, fileList) => {
                 const idx = fileList.findIndex((f: UploadFile) => f.uid === file.uid);
                 if (idx < 0) return originNode;
@@ -1138,6 +1345,7 @@ export default function AddListing() {
           <Form.Item
             name="exactLocation"
             label="Exact Location"
+            rules={[{ required: true, message: 'Please enter exact location' }]}
           >
             <Input
               placeholder="Address or coordinates — Google Maps API to be integrated later"
@@ -1161,6 +1369,9 @@ export default function AddListing() {
       </Card></div>
 
       <div id="amenities"><Card title="Amenities" style={{ marginTop: 24 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4 }}>
+            Select at least 4 amenities.
+          </Typography.Text>
           <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
             Selected: {amenitiesSelected} &nbsp;·&nbsp; Unselected: {amenitiesUnselected}
           </Typography.Text>
@@ -1275,19 +1486,46 @@ export default function AddListing() {
                         <Form.Item
                           {...restField}
                           name={[name, 'serviceImageBanner']}
-                          label="Service Image Banner"
+                          required={!!additionalServices[name]?.active}
+                          label={
+                            <>
+                              <span>Service Image Banner</span>
+                              <Typography.Text type="secondary" style={{ display: 'block', fontWeight: 'normal', marginTop: 2 }}>
+                                (max 3, 5MB each)
+                              </Typography.Text>
+                            </>
+                          }
                           valuePropName="fileList"
                           getValueFromEvent={(e) => {
                             if (Array.isArray(e)) return e;
                             if (e?.fileList) return e.fileList;
                             return [];
                           }}
+                          rules={[
+                            {
+                              validator: (_, value) => {
+                                const active = form.getFieldValue(['additionalServices', name, 'active']);
+                                if (active && (!Array.isArray(value) || value.length < 1)) {
+                                  return Promise.reject(new Error('Image banner required when service is enabled'));
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
                         >
                           <Upload
                             listType="picture-card"
-                            maxCount={1}
+                            maxCount={3}
                             accept="image/*"
-                            beforeUpload={() => false}
+                            previewFile={previewImageCover}
+                            onPreview={handleImagePreview}
+                            beforeUpload={(file) => {
+                              if (file.size && file.size > GALLERY_MAX_FILE_SIZE_BYTES) {
+                                message.error(`Each image must be under ${GALLERY_MAX_FILE_SIZE_MB}MB. "${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)}MB.`);
+                                return Upload.LIST_IGNORE;
+                              }
+                              return false;
+                            }}
                           >
                             <button type="button" style={{ border: 0, background: 'none' }}>
                               <UploadOutlined />
@@ -1710,7 +1948,7 @@ export default function AddListing() {
 
           <Form.Item style={{ marginTop: 24, display: 'flex', justifyContent: 'flex-end' }}>
             <Space>
-              <Button type="primary" htmlType="submit" size="large">
+              <Button type="primary" htmlType="button" size="large" onClick={handlePreview}>
                 Preview
               </Button>
               <Button size="large" onClick={() => navigate('/listings')}>

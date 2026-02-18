@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { ConfigProvider, theme as antdTheme } from 'antd';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import MainLayout from './layouts/MainLayout';
@@ -6,6 +6,22 @@ import Dashboard from './pages/Dashboard';
 import Listings from './pages/Listings';
 import AddListing from './pages/AddListing';
 import ListingRules from './pages/ListingRules';
+import PreviewListing from './pages/PreviewListing';
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <MainLayout />,
+    children: [
+      { index: true, element: <Dashboard /> },
+      { path: 'listings', element: <Listings /> },
+      { path: 'listings/add', element: <AddListing /> },
+      { path: 'listings/preview', element: <PreviewListing /> },
+      { path: 'listing-rules', element: <ListingRules /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
 
 function AppContent() {
   const { isDark } = useTheme();
@@ -19,17 +35,7 @@ function AppContent() {
         },
       }}
     >
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="listings" element={<Listings />} />
-            <Route path="listings/add" element={<AddListing />} />
-            <Route path="listing-rules" element={<ListingRules />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </ConfigProvider>
   );
 }

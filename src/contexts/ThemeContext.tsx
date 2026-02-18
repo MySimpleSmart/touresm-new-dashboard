@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- useTheme is colocated with ThemeProvider */
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 
 type ThemeContextType = {

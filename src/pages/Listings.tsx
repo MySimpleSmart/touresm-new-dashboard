@@ -9,9 +9,13 @@ import {
   Button,
   Input,
   Space,
+  Modal,
+  message,
+  Tag,
 } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { loadListings, deleteListing } from '../utils/listingStorage';
 
 const { Title } = Typography;
 
@@ -23,7 +27,19 @@ interface ListingItem {
   lastUpdated: string;
 }
 
-const columns: ColumnsType<ListingItem> = [
+const formatDate = (iso: string) => {
+  try {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { dateStyle: 'short' });
+  } catch {
+    return iso;
+  }
+};
+
+const getColumns = (
+  onEdit: (id: string) => void,
+  onDelete: (id: string, name: string) => void
+): ColumnsType<ListingItem> => [
   {
     title: 'Name',
     dataIndex: 'name',
@@ -35,10 +51,12 @@ const columns: ColumnsType<ListingItem> = [
     dataIndex: 'status',
     key: 'status',
     filters: [
-      { text: 'Active', value: 'Active' },
-      { text: 'Pending', value: 'Pending' },
       { text: 'Draft', value: 'Draft' },
+      { text: 'Published', value: 'Published' },
     ],
+    render: (status: string) => (
+      <Tag color={status === 'Published' ? 'green' : 'default'}>{status || 'Draft'}</Tag>
+    ),
   },
   {
     title: 'Views',
@@ -51,17 +69,18 @@ const columns: ColumnsType<ListingItem> = [
     dataIndex: 'lastUpdated',
     key: 'lastUpdated',
     sorter: true,
+    render: (v: string) => formatDate(v),
   },
   {
     title: 'Actions',
     key: 'actions',
     align: 'right',
-    render: () => (
+    render: (_: unknown, record: ListingItem) => (
       <Space>
-        <Button type="link" size="small">
+        <Button type="link" size="small" onClick={() => onEdit(record.key)}>
           Edit
         </Button>
-        <Button type="link" size="small" danger>
+        <Button type="link" size="small" danger onClick={() => onDelete(record.key, record.name)}>
           Delete
         </Button>
       </Space>
@@ -69,12 +88,37 @@ const columns: ColumnsType<ListingItem> = [
   },
 ];
 
-const INITIAL_LISTINGS: ListingItem[] = [];
-
 export default function Listings() {
   const navigate = useNavigate();
   const [searchText, setSearchText] = useState('');
-  const [listings] = useState<ListingItem[]>(INITIAL_LISTINGS);
+  const [listings, setListings] = useState<ListingItem[]>(() =>
+    loadListings().map((s) => ({
+      key: s.key,
+      name: s.name,
+      status: s.status,
+      views: s.views,
+      lastUpdated: s.lastUpdated,
+    }))
+  );
+
+  const handleEdit = (id: string) => {
+    navigate(`/listings/add?edit=${encodeURIComponent(id)}`);
+  };
+
+  const handleDelete = (id: string, name: string) => {
+    Modal.confirm({
+      title: 'Delete listing?',
+      content: `"${name}" will be removed from local storage.`,
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: () => {
+        deleteListing(id);
+        setListings((prev) => prev.filter((l) => l.key !== id));
+        message.success('Listing removed');
+      },
+    });
+  };
   const filteredData = listings.filter(
     (item) => !searchText || item.name.toLowerCase().includes(searchText.toLowerCase())
   );
@@ -110,7 +154,7 @@ export default function Listings() {
 
       <Card>
         <Table
-          columns={columns}
+          columns={getColumns(handleEdit, handleDelete)}
           dataSource={filteredData}
           pagination={{
             pageSize: 10,
