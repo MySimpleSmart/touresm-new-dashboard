@@ -70,6 +70,9 @@ export async function serializeListingForStorage(
   }
 
   const name = (values.listingName as string) || 'Untitled';
+  if (data.minimumStay == null) {
+    data.minimumStay = 1;
+  }
   return {
     key: listingId,
     name,
@@ -86,6 +89,7 @@ const makePlaceholders = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({ uid: `${prefix}-${i}`, name: `${prefix}${i + 1}.png`, dataUrl: PLACEHOLDER_IMG }));
 
 const baseListingData = {
+  minimumStay: 1,
   timeDetailsMode: 'all' as const,
   allDaysCheckIn: '14:00',
   allDaysCheckOut: '11:00',
@@ -440,6 +444,10 @@ export function storedDataToFormValues(data: Record<string, unknown>): Record<st
       }
       return copy;
     });
+  }
+
+  if (values.minimumStay == null) {
+    values.minimumStay = 1;
   }
 
   return values;

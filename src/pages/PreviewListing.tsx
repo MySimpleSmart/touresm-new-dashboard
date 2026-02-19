@@ -13,6 +13,7 @@ import {
   Empty,
   message,
   Modal,
+  Tabs,
 } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, EditOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import type { StoredListing } from '../utils/listingStorage';
@@ -231,227 +232,257 @@ export default function PreviewListing() {
           </Space>
         </div>
 
-        {d.description ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Description</Divider>
-            <div style={SECTION_CONTENT_STYLE}>
-              <Text style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(d.description)}</Text>
-            </div>
-          </div>
-        ) : null}
-
-        <div style={SECTION_STYLE}>
-          <Divider titlePlacement="left" style={{ marginTop: 0 }}>Property</Divider>
-          <div style={SECTION_CONTENT_STYLE}>
-        <Row gutter={[24, 16]}>
-          <Col span={8}>
-            <Text type="secondary">Type</Text>
-            <div>{getLabel(String(d.category ?? ''), categoryOptions)}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Rental</Text>
-            <div>{getLabel(String(d.rentalPeriodType ?? ''), rentalPeriodOptions)}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Size</Text>
-            <div>{getLabel(String(d.size ?? ''), sizeOptions)}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Rooms</Text>
-            <div>{String(d.rooms ?? '-')}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Beds</Text>
-            <div>{String(d.beds ?? '-')}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Max guests</Text>
-            <div>{String(d.maxGuests ?? '-')}</div>
-          </Col>
-        </Row>
-          </div>
-        </div>
-
-        {gallery.length > 0 && (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Gallery</Divider>
-            <div style={SECTION_CONTENT_STYLE}>
-            <Image.PreviewGroup>
-              <Row gutter={[8, 8]}>
-                {gallery.map((img) => (
-                  <Col key={img.uid} span={6}>
-                    {img.dataUrl ? (
-                      <Image src={img.dataUrl} alt={img.name} style={{ objectFit: 'cover', height: 120, width: '100%' }} />
-                    ) : (
-                      <div style={{ height: 120, background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text type="secondary">No image</Text>
+        <Tabs
+          defaultActiveKey="overview"
+          items={[
+            {
+              key: 'overview',
+              label: 'Overview',
+              children: (
+                <>
+                  {d.description ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Description</Divider>
+                      <div style={SECTION_CONTENT_STYLE}>
+                        <Text style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(d.description)}</Text>
                       </div>
-                    )}
-                  </Col>
-                ))}
-              </Row>
-            </Image.PreviewGroup>
-            </div>
-          </div>
-        )}
-
-        <div style={SECTION_STYLE}>
-          <Divider titlePlacement="left" style={{ marginTop: 0 }}>Location</Divider>
-          <div style={SECTION_CONTENT_STYLE}>
-            <div>{getLocationLabel(d.parentLocation as string, d.childLocation as string)}</div>
-            {d.exactLocation ? (
-              <div style={{ marginTop: 8, wordBreak: 'break-word' }}>
-                <Text type="secondary">Address: </Text>
-                {String(d.exactLocation)}
-              </div>
-            ) : null}
-            {Array.isArray(d.familiarLocations) && (d.familiarLocations as string[]).length > 0 && (
-              <Space wrap size={[8, 8]} style={{ marginTop: 12 }}>
-                {(d.familiarLocations as string[]).map((loc: string) => (
-                  <Tag key={loc}>{loc}</Tag>
-                ))}
-              </Space>
-            )}
-          </div>
-        </div>
-
-        {(d.timeDetailsMode === 'all' || d.timeDetailsMode === 'weekdayWeekend') ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Check-in / Check-out</Divider>
-            <div style={SECTION_CONTENT_STYLE}>
-            {d.timeDetailsMode === 'all' ? (
-              <Text>
-                {formatTimeDisplay(d.allDaysCheckIn)} – {formatTimeDisplay(d.allDaysCheckOut)} (all days)
-              </Text>
-            ) : (
-              <div>
-                <div><Text type="secondary">Weekdays: </Text>{formatTimeDisplay(d.weekdaysCheckIn)} – {formatTimeDisplay(d.weekdaysCheckOut)}</div>
-                <div style={{ marginTop: 8 }}><Text type="secondary">Weekends: </Text>{formatTimeDisplay(d.weekendsCheckIn)} – {formatTimeDisplay(d.weekendsCheckOut)}</div>
-              </div>
-            )}
-          </div>
-        </div>
-        ) : null}
-
-        {d.amenities && typeof d.amenities === 'object' ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Amenities</Divider>
-            <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
-              {[
-                ...getAmenityLabels((d.amenities as Record<string, string[]>).interior),
-                ...getAmenityLabels((d.amenities as Record<string, string[]>).kitchenTools),
-                ...getAmenityLabels((d.amenities as Record<string, string[]>).environment),
-                ...getAmenityLabels((d.amenities as Record<string, string[]>).activities),
-              ].map((label) => (
-                <Tag key={label}>{label}</Tag>
-              ))}
-            </Space>
-          </div>
-        ) : null}
-
-        {services.length > 0 ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Additional Services</Divider>
-            <div style={{ ...SECTION_CONTENT_STYLE, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {services
-              .filter((s) => s.active)
-              .map((svc, i) => {
-                const banners = (svc.serviceImageBanner as { uid: string; name: string; dataUrl?: string }[]) ?? [];
-                return (
-                  <div key={i} style={{ marginBottom: 8 }}>
-                    <Text strong>{svc.serviceName as string}</Text>
-                    {' — '}
-                    <Text>₮{(svc.itemPrice as number)?.toLocaleString()}</Text>
-                    {' '}
-                    <Text type="secondary">({getLabel(svc.chargeType as string, chargeTypeOptions)})</Text>
-                    {banners.length > 0 ? (
-                      <Row gutter={[8, 8]} style={{ marginTop: 8 }}>
-                        {banners.map((img) => (
-                          <Col key={img.uid} span={8}>
+                    </div>
+                  ) : null}
+                  <div style={SECTION_STYLE}>
+                    <Divider titlePlacement="left" style={{ marginTop: 0 }}>Property</Divider>
+                    <div style={SECTION_CONTENT_STYLE}>
+                      <Row gutter={[24, 16]}>
+                        <Col span={8}>
+                          <Text type="secondary">Type</Text>
+                          <div>{getLabel(String(d.category ?? ''), categoryOptions)}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Rental</Text>
+                          <div>{getLabel(String(d.rentalPeriodType ?? ''), rentalPeriodOptions)}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Size</Text>
+                          <div>{getLabel(String(d.size ?? ''), sizeOptions)}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Rooms</Text>
+                          <div>{String(d.rooms ?? '-')}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Beds</Text>
+                          <div>{String(d.beds ?? '-')}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Max guests</Text>
+                          <div>{String(d.maxGuests ?? '-')}</div>
+                        </Col>
+                        <Col span={8}>
+                          <Text type="secondary">Minimum stay</Text>
+                          <div>{d.minimumStay != null ? `${d.minimumStay} night${Number(d.minimumStay) !== 1 ? 's' : ''}` : '-'}</div>
+                        </Col>
+                      </Row>
+                    </div>
+                  </div>
+                  {(d.timeDetailsMode === 'all' || d.timeDetailsMode === 'weekdayWeekend') ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Check-in / Check-out</Divider>
+                      <div style={SECTION_CONTENT_STYLE}>
+                        {d.timeDetailsMode === 'all' ? (
+                          <Text>
+                            {formatTimeDisplay(d.allDaysCheckIn)} – {formatTimeDisplay(d.allDaysCheckOut)} (all days)
+                          </Text>
+                        ) : (
+                          <div>
+                            <div><Text type="secondary">Weekdays: </Text>{formatTimeDisplay(d.weekdaysCheckIn)} – {formatTimeDisplay(d.weekdaysCheckOut)}</div>
+                            <div style={{ marginTop: 8 }}><Text type="secondary">Weekends: </Text>{formatTimeDisplay(d.weekendsCheckIn)} – {formatTimeDisplay(d.weekendsCheckOut)}</div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              key: 'gallery',
+              label: 'Gallery',
+              children: gallery.length > 0 ? (
+                <div style={SECTION_STYLE}>
+                  <div style={SECTION_CONTENT_STYLE}>
+                    <Image.PreviewGroup>
+                      <Row gutter={[8, 8]}>
+                        {gallery.map((img) => (
+                          <Col key={img.uid} span={6}>
                             {img.dataUrl ? (
-                              <Image src={img.dataUrl} alt={img.name} style={{ objectFit: 'cover', height: 80, width: '100%', borderRadius: 4 }} />
+                              <Image src={img.dataUrl} alt={img.name} style={{ objectFit: 'cover', height: 120, width: '100%' }} />
                             ) : (
-                              <div style={{ height: 80, background: '#f5f5f5', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{ height: 120, background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <Text type="secondary">No image</Text>
                               </div>
                             )}
                           </Col>
                         ))}
                       </Row>
-                    ) : null}
-                    {svc.serviceDescription ? (
-                      <div style={{ marginTop: 8 }}>
-                        <Text type="secondary">{String(svc.serviceDescription)}</Text>
+                    </Image.PreviewGroup>
+                  </div>
+                </div>
+              ) : <Text type="secondary">No gallery images.</Text>,
+            },
+            {
+              key: 'location',
+              label: 'Location',
+              children: (
+                <div style={SECTION_STYLE}>
+                  <Divider titlePlacement="left" style={{ marginTop: 0 }}>Location</Divider>
+                  <div style={SECTION_CONTENT_STYLE}>
+                    <div>{getLocationLabel(d.parentLocation as string, d.childLocation as string)}</div>
+                    {d.exactLocation ? (
+                      <div style={{ marginTop: 8, wordBreak: 'break-word' }}>
+                        <Text type="secondary">Address: </Text>
+                        {String(d.exactLocation)}
                       </div>
                     ) : null}
+                    {Array.isArray(d.familiarLocations) && (d.familiarLocations as string[]).length > 0 && (
+                      <Space wrap size={[8, 8]} style={{ marginTop: 12 }}>
+                        {(d.familiarLocations as string[]).map((loc: string) => (
+                          <Tag key={loc}>{loc}</Tag>
+                        ))}
+                      </Space>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        <div style={SECTION_STYLE}>
-          <Divider titlePlacement="left" style={{ marginTop: 0 }}>Prices</Divider>
-          <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
-          {prices
-            .filter((p) => p.period && p.price)
-            .map((p) => (
-              <Tag key={p.period} color="blue">
-                {getLabel(p.period, periodOptions)}: ₮{Number(p.price).toLocaleString()}
-              </Tag>
-            ))}
-        </Space>
-        </div>
-
-        {d.discountsEnabled && (nightDiscounts.length > 0 || guestDiscounts.length > 0) ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Discounts</Divider>
-            <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
-              {nightDiscounts
-                .filter((n) => n.moreNights != null && n.discountPercentType != null)
-                .map((n) => (
-                  <Tag key={`n-${n.moreNights}`}>
-                    {n.moreNights}+ nights: {n.discountPercentType}% off
-                  </Tag>
-                ))}
-              {guestDiscounts
-                .filter((g) => g.lessGuests != null && g.discountPercentType != null)
-                .map((g) => (
-                  <Tag key={`g-${g.lessGuests}`}>
-                    Up to {g.lessGuests} guests: {g.discountPercentType}% off
-                </Tag>
-              ))}
-            </Space>
-          </div>
-        ) : null}
-
-        {(d.videoUrl || d.socialUrl) ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Links</Divider>
-            <div style={{ ...SECTION_CONTENT_STYLE, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {d.videoUrl ? (
-              <div>
-                <a href={String(d.videoUrl)} target="_blank" rel="noopener noreferrer">
-                  Video
-                </a>
-              </div>
-            ) : null}
-            {d.socialUrl ? (
-              <a href={String(d.socialUrl)} target="_blank" rel="noopener noreferrer">Social</a>
-            ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {(d.customRules || d.listingRulesMode === 'custom') && d.customRules ? (
-          <div style={SECTION_STYLE}>
-            <Divider titlePlacement="left" style={{ marginTop: 0 }}>Rules</Divider>
-            <div style={SECTION_CONTENT_STYLE}>
-              <Text style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(d.customRules)}</Text>
-            </div>
-          </div>
-        ) : null}
+                </div>
+              ),
+            },
+            {
+              key: 'amenities',
+              label: 'Amenities & Services',
+              children: (
+                <>
+                  {d.amenities && typeof d.amenities === 'object' ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Amenities</Divider>
+                      <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
+                        {[
+                          ...getAmenityLabels((d.amenities as Record<string, string[]>).interior),
+                          ...getAmenityLabels((d.amenities as Record<string, string[]>).kitchenTools),
+                          ...getAmenityLabels((d.amenities as Record<string, string[]>).environment),
+                          ...getAmenityLabels((d.amenities as Record<string, string[]>).activities),
+                        ].map((label) => (
+                          <Tag key={label}>{label}</Tag>
+                        ))}
+                      </Space>
+                    </div>
+                  ) : null}
+                  {services.length > 0 ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Additional Services</Divider>
+                      <div style={{ ...SECTION_CONTENT_STYLE, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        {services
+                          .filter((s) => s.active)
+                          .map((svc, i) => {
+                            const banners = (svc.serviceImageBanner as { uid: string; name: string; dataUrl?: string }[]) ?? [];
+                            return (
+                              <div key={i} style={{ marginBottom: 8 }}>
+                                <Text strong>{svc.serviceName as string}</Text>
+                                {' — '}
+                                <Text>₮{(svc.itemPrice as number)?.toLocaleString()}</Text>
+                                {' '}
+                                <Text type="secondary">({getLabel(svc.chargeType as string, chargeTypeOptions)})</Text>
+                                {banners.length > 0 ? (
+                                  <Row gutter={[8, 8]} style={{ marginTop: 8 }}>
+                                    {banners.map((img) => (
+                                      <Col key={img.uid} span={8}>
+                                        {img.dataUrl ? (
+                                          <Image src={img.dataUrl} alt={img.name} style={{ objectFit: 'cover', height: 80, width: '100%', borderRadius: 4 }} />
+                                        ) : (
+                                          <div style={{ height: 80, background: '#f5f5f5', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            <Text type="secondary">No image</Text>
+                                          </div>
+                                        )}
+                                      </Col>
+                                    ))}
+                                  </Row>
+                                ) : null}
+                                {svc.serviceDescription ? (
+                                  <div style={{ marginTop: 8 }}>
+                                    <Text type="secondary">{String(svc.serviceDescription)}</Text>
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              key: 'prices',
+              label: 'Prices & Rules',
+              children: (
+                <>
+                  <div style={SECTION_STYLE}>
+                    <Divider titlePlacement="left" style={{ marginTop: 0 }}>Prices</Divider>
+                    <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
+                      {prices
+                        .filter((p) => p.period && p.price)
+                        .map((p) => (
+                          <Tag key={p.period} color="blue">
+                            {getLabel(p.period, periodOptions)}: ₮{Number(p.price).toLocaleString()}
+                          </Tag>
+                        ))}
+                    </Space>
+                  </div>
+                  {d.discountsEnabled && (nightDiscounts.length > 0 || guestDiscounts.length > 0) ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Discounts</Divider>
+                      <Space wrap size={[8, 8]} style={SECTION_CONTENT_STYLE}>
+                        {nightDiscounts
+                          .filter((n) => n.moreNights != null && n.discountPercentType != null)
+                          .map((n) => (
+                            <Tag key={`n-${n.moreNights}`}>
+                              {n.moreNights}+ nights: {n.discountPercentType}% off
+                            </Tag>
+                          ))}
+                        {guestDiscounts
+                          .filter((g) => g.lessGuests != null && g.discountPercentType != null)
+                          .map((g) => (
+                            <Tag key={`g-${g.lessGuests}`}>
+                              Up to {g.lessGuests} guests: {g.discountPercentType}% off
+                            </Tag>
+                          ))}
+                      </Space>
+                    </div>
+                  ) : null}
+                  {(d.videoUrl || d.socialUrl) ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Links</Divider>
+                      <div style={{ ...SECTION_CONTENT_STYLE, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {d.videoUrl ? (
+                          <div>
+                            <a href={String(d.videoUrl)} target="_blank" rel="noopener noreferrer">Video</a>
+                          </div>
+                        ) : null}
+                        {d.socialUrl ? (
+                          <a href={String(d.socialUrl)} target="_blank" rel="noopener noreferrer">Social</a>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                  {(d.customRules || d.listingRulesMode === 'custom') && d.customRules ? (
+                    <div style={SECTION_STYLE}>
+                      <Divider titlePlacement="left" style={{ marginTop: 0 }}>Rules</Divider>
+                      <div style={SECTION_CONTENT_STYLE}>
+                        <Text style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(d.customRules)}</Text>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ),
+            },
+          ]}
+        />
       </Card>
 
       <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
@@ -476,16 +507,17 @@ export default function PreviewListing() {
           type="primary"
           icon={<CheckCircleOutlined />}
           onClick={() => {
+            const isPublished = draft.status === 'Published';
             Modal.confirm({
-              title: 'Publish listing?',
-              content: 'This will publish the listing to the public.',
-              okText: 'Publish',
+              title: isPublished ? 'Update listing?' : 'Publish listing?',
+              content: isPublished ? 'Save changes to the published listing.' : 'This will publish the listing to the public.',
+              okText: isPublished ? 'Update' : 'Publish',
               cancelText: 'Cancel',
               onOk: handleConfirm,
             });
           }}
         >
-          Confirm
+          {draft.status === 'Published' ? 'Update' : 'Confirm'}
         </Button>
       </div>
     </div>

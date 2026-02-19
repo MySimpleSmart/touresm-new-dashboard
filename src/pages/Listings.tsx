@@ -13,7 +13,7 @@ import {
   message,
   Tag,
 } from 'antd';
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { loadListings, deleteListing } from '../utils/listingStorage';
 
@@ -37,6 +37,7 @@ const formatDate = (iso: string) => {
 };
 
 const getColumns = (
+  onView: (id: string) => void,
   onEdit: (id: string) => void,
   onDelete: (id: string, name: string) => void
 ): ColumnsType<ListingItem> => [
@@ -45,6 +46,11 @@ const getColumns = (
     dataIndex: 'name',
     key: 'name',
     sorter: true,
+    render: (name: string, record: ListingItem) => (
+      <Button type="link" style={{ padding: 0 }} onClick={() => onView(record.key)}>
+        {name}
+      </Button>
+    ),
   },
   {
     title: 'Status',
@@ -77,6 +83,9 @@ const getColumns = (
     align: 'right',
     render: (_: unknown, record: ListingItem) => (
       <Space>
+        <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => onView(record.key)}>
+          View
+        </Button>
         <Button type="link" size="small" onClick={() => onEdit(record.key)}>
           Edit
         </Button>
@@ -100,6 +109,10 @@ export default function Listings() {
       lastUpdated: s.lastUpdated,
     }))
   );
+
+  const handleView = (id: string) => {
+    navigate(`/listings/view/${encodeURIComponent(id)}`);
+  };
 
   const handleEdit = (id: string) => {
     navigate(`/listings/add?edit=${encodeURIComponent(id)}`);
@@ -154,7 +167,7 @@ export default function Listings() {
 
       <Card>
         <Table
-          columns={getColumns(handleEdit, handleDelete)}
+          columns={getColumns(handleView, handleEdit, handleDelete)}
           dataSource={filteredData}
           pagination={{
             pageSize: 10,

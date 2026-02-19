@@ -16,7 +16,7 @@ import {
 } from 'antd';
 import { PlusOutlined, EditOutlined, StarOutlined, StarFilled, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY } from '../constants/listingRules';
+import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY, ensureDefaultListingRuleExists } from '../constants/listingRules';
 
 const { Title } = Typography;
 const { TextArea } = Input;
@@ -29,6 +29,7 @@ interface RuleTemplate {
 }
 
 const loadTemplates = (): RuleTemplate[] => {
+  ensureDefaultListingRuleExists();
   try {
     const stored = localStorage.getItem(LISTING_RULES_STORAGE_KEY);
     return stored ? (JSON.parse(stored) as RuleTemplate[]) : [];

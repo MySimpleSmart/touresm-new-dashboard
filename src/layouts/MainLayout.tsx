@@ -24,6 +24,7 @@ import {
   MoonOutlined,
   QuestionCircleOutlined,
   BellOutlined,
+  CalendarOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 
@@ -33,6 +34,7 @@ const menuItems: MenuProps['items'] = [
   { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
   { key: 'analytics', icon: <BarChartOutlined />, label: 'Analytics' },
   { key: '/listings', icon: <UnorderedListOutlined />, label: 'Listings' },
+  { key: '/calendar', icon: <CalendarOutlined />, label: 'Calendar' },
   { key: '/listing-rules', icon: <FileTextOutlined />, label: 'Listing Rules' },
 ];
 
@@ -91,9 +93,11 @@ export default function MainLayout() {
     ? '/listings'
     : location.pathname.startsWith('/listings')
       ? '/listings'
-      : location.pathname === '/listing-rules'
-        ? '/listing-rules'
-        : '/';
+      : location.pathname === '/calendar'
+        ? '/calendar'
+        : location.pathname === '/listing-rules'
+          ? '/listing-rules'
+          : '/';
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -127,7 +131,7 @@ export default function MainLayout() {
           items={menuItems}
           style={{ borderRight: 0 }}
           onClick={({ key }) => {
-            if (key === '/' || key === '/listings' || key === '/listing-rules') navigate(key);
+            if (key === '/' || key === '/listings' || key === '/calendar' || key === '/listing-rules') navigate(key);
           }}
         />
       </Sider>

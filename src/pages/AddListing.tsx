@@ -64,7 +64,7 @@ import {
   FallOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
-import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY, PREVIEW_DRAFT_KEY } from '../constants/listingRules';
+import { LISTING_RULES_STORAGE_KEY, DEFAULT_TEMPLATE_ID_KEY, PREVIEW_DRAFT_KEY, ensureDefaultListingRuleExists } from '../constants/listingRules';
 import type { StoredListing } from '../utils/listingStorage';
 import {
   serializeListingForStorage,
@@ -89,6 +89,7 @@ const createDragPreview = () => {
 const { Title } = Typography;
 
 const getRuleTemplateOptions = () => {
+  ensureDefaultListingRuleExists();
   try {
     const stored = localStorage.getItem(LISTING_RULES_STORAGE_KEY);
     const templates = stored ? (JSON.parse(stored) as { key: string; name: string }[]) : [];
@@ -99,6 +100,7 @@ const getRuleTemplateOptions = () => {
 };
 
 const getDefaultSelectedTemplateId = () => {
+  ensureDefaultListingRuleExists();
   try {
     const defaultId = localStorage.getItem(DEFAULT_TEMPLATE_ID_KEY);
     if (!defaultId) return undefined;
@@ -901,6 +903,11 @@ export default function AddListing() {
     }
     try {
       const stored = await serializeListingForStorage(values, listingId);
+      const existing = getListingById(listingId);
+      if (existing) {
+        stored.status = existing.status;
+        stored.views = existing.views;
+      }
       sessionStorage.setItem(PREVIEW_DRAFT_KEY, JSON.stringify(stored));
       navigate('/listings/preview');
     } catch (e) {
@@ -999,6 +1006,7 @@ export default function AddListing() {
           rooms: 1,
           beds: 1,
           maxGuests: 1,
+          minimumStay: 1,
           discountsEnabled: false,
           timeDetailsMode: 'all',
           parentLocation: undefined,
@@ -1135,6 +1143,15 @@ export default function AddListing() {
               <Form.Item
                 name="maxGuests"
                 label="Max guests"
+                rules={[{ required: true, message: 'Required' }, { type: 'number', min: 1, message: 'Min 1' }]}
+              >
+                <InputNumber min={1} size="large" style={{ width: '100%' }} placeholder="1" />
+              </Form.Item>
+            </Col>
+            <Col xs={12} sm={6}>
+              <Form.Item
+                name="minimumStay"
+                label="Minimum stay (nights)"
                 rules={[{ required: true, message: 'Required' }, { type: 'number', min: 1, message: 'Min 1' }]}
               >
                 <InputNumber min={1} size="large" style={{ width: '100%' }} placeholder="1" />
