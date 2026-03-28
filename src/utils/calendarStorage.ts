@@ -22,6 +22,7 @@ export function setCalendarData(data: Record<string, Record<string, DayStatus>>)
   localStorage.setItem(CALENDAR_STORAGE_KEY, JSON.stringify(data));
 }
 
+/** Returns day status; new listings and unspecified days default to available. */
 export function getDayStatus(listingKey: string, dateKey: string): DayStatus {
   const data = getCalendarData();
   const listing = data[listingKey];

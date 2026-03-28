@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation, useBlocker } from 'react-router-dom';
 import dayjs from 'dayjs';
 import {
@@ -72,7 +72,9 @@ import {
   updateListing,
   getListingById,
   storedDataToFormValues,
+  clearFeaturedFromOtherListings,
 } from '../utils/listingStorage';
+import { loadHosts } from '../utils/hostStorage';
 
 const GALLERY_REORDER_TYPE = 'application/x-gallery-reorder';
 const GALLERY_MAX_FILE_SIZE_MB = 5;
@@ -728,6 +730,15 @@ export default function AddListing() {
   const [previewImageUrl, setPreviewImageUrl] = useState('');
   const [isDirty, setIsDirty] = useState(false);
 
+  const hostOptions = useMemo(
+    () =>
+      loadHosts().map((h) => ({
+        value: h.id,
+        label: [h.firstName, h.lastName].filter(Boolean).join(' ') || 'Unnamed',
+      })),
+    []
+  );
+
   const blocker = useBlocker(
     ({ nextLocation }) =>
       !!isDirty &&
@@ -931,6 +942,9 @@ export default function AddListing() {
     }
     try {
       let stored = await serializeListingForStorage(values, listingId);
+      if (stored.data.featured === true) {
+        clearFeaturedFromOtherListings(listingId);
+      }
       try {
         if (isEditMode) {
           updateListing(stored);
@@ -1026,6 +1040,8 @@ export default function AddListing() {
           prices: [{ period: 'daily', price: undefined }],
           nightDiscounts: [],
           guestDiscounts: [],
+          featured: false,
+          hostId: undefined,
         }}
       >
       <Row gutter={24}>
@@ -1069,7 +1085,29 @@ export default function AddListing() {
           >
             <TextArea rows={4} placeholder="Enter description" />
           </Form.Item>
+
+          <Form.Item name="hostId" label="Host">
+            <Select
+              allowClear
+              placeholder="Select host (optional)"
+              options={hostOptions}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
       </Card></div>
+
+      {isEditMode && (
+      <div id="featured-listing"><Card title="Featured" style={{ marginTop: 24 }}>
+          <Form.Item
+            name="featured"
+            label="Mark as featured listing"
+            valuePropName="checked"
+          >
+            <Switch checkedChildren="Yes" unCheckedChildren="No" />
+          </Form.Item>
+      </Card></div>
+      )}
 
       <div id="property-details"><Card title="Property Details" style={{ marginTop: 24 }}>
           <Row gutter={24}>
@@ -1982,6 +2020,7 @@ export default function AddListing() {
               affix={false}
               items={[
                 { key: 'basic-details', href: '#basic-details', title: 'Basic Details' },
+                ...(isEditMode ? [{ key: 'featured-listing', href: '#featured-listing', title: 'Featured' }] : []),
                 { key: 'property-details', href: '#property-details', title: 'Property Details' },
                 { key: 'gallery', href: '#gallery', title: 'Gallery' },
                 { key: 'time-details', href: '#time-details', title: 'Time Details' },

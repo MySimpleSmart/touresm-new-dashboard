@@ -3,6 +3,7 @@ export const DEFAULT_TEMPLATE_ID_KEY = 'touresm-default-rule-template-id';
 export const LISTINGS_STORAGE_KEY = 'touresm-listings';
 export const PREVIEW_DRAFT_KEY = 'touresm-preview-draft';
 export const CALENDAR_STORAGE_KEY = 'listing-dashboard-calendar';
+export const HOSTS_STORAGE_KEY = 'listing-dashboard-hosts';
 
 const DEFAULT_RULE_KEY = 'tpl-default';
 const DEFAULT_RULE_NAME = 'Default house rules';

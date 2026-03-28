@@ -13,7 +13,7 @@ import {
   message,
   Tag,
 } from 'antd';
-import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined, EyeOutlined, StarFilled } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { loadListings, deleteListing } from '../utils/listingStorage';
 
@@ -23,6 +23,7 @@ interface ListingItem {
   key: string;
   name: string;
   status: string;
+  featured: boolean;
   views: number;
   lastUpdated: string;
 }
@@ -47,9 +48,12 @@ const getColumns = (
     key: 'name',
     sorter: true,
     render: (name: string, record: ListingItem) => (
-      <Button type="link" style={{ padding: 0 }} onClick={() => onView(record.key)}>
-        {name}
-      </Button>
+      <Space size={8} wrap>
+        <Button type="link" style={{ padding: 0 }} onClick={() => onView(record.key)}>
+          {name}
+        </Button>
+        {record.featured && <Tag color="gold" icon={<StarFilled />}>Featured</Tag>}
+      </Space>
     ),
   },
   {
@@ -105,6 +109,7 @@ export default function Listings() {
       key: s.key,
       name: s.name,
       status: s.status,
+      featured: s.data?.featured === true,
       views: s.views,
       lastUpdated: s.lastUpdated,
     }))

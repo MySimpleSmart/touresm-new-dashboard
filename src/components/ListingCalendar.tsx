@@ -3,7 +3,6 @@ import { Card, Typography, Button, Space, Modal, theme } from 'antd';
 import { LeftOutlined, RightOutlined, PlusCircleOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
-  getDayStatus,
   setDayStatus,
   getCalendarData,
   formatDateKey,

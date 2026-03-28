@@ -8,6 +8,9 @@ import {
   Dropdown,
   Avatar,
   theme,
+  Badge,
+  List,
+  Typography,
 } from 'antd';
 import {
   DashboardOutlined,
@@ -25,6 +28,8 @@ import {
   QuestionCircleOutlined,
   BellOutlined,
   CalendarOutlined,
+  HomeOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 
@@ -32,10 +37,12 @@ const { Header, Sider, Content } = Layout;
 
 const menuItems: MenuProps['items'] = [
   { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
-  { key: 'analytics', icon: <BarChartOutlined />, label: 'Analytics' },
+  { key: '/analytics', icon: <BarChartOutlined />, label: 'Analytics' },
   { key: '/listings', icon: <UnorderedListOutlined />, label: 'Listings' },
   { key: '/calendar', icon: <CalendarOutlined />, label: 'Calendar' },
   { key: '/listing-rules', icon: <FileTextOutlined />, label: 'Listing Rules' },
+  { key: '/hosts', icon: <HomeOutlined />, label: 'All Hosts' },
+  { key: '/users', icon: <TeamOutlined />, label: 'All Users' },
 ];
 
 const userMenuItems: MenuProps['items'] = [
@@ -44,6 +51,88 @@ const userMenuItems: MenuProps['items'] = [
   { type: 'divider' },
   { key: 'logout', icon: <LogoutOutlined />, label: 'Log out', danger: true },
 ];
+
+const notifications = [
+  {
+    id: '1',
+    title: 'New booking request',
+    description: 'Mountain View House - Khan-Uul',
+    time: '2m ago',
+    unread: true,
+  },
+  {
+    id: '2',
+    title: 'Listing published',
+    description: 'Erdenet City Loft is now live',
+    time: '1h ago',
+    unread: true,
+  },
+  {
+    id: '3',
+    title: 'Profile updated',
+    description: 'Host profile details were saved',
+    time: 'Yesterday',
+    unread: false,
+  },
+];
+
+const unreadCount = notifications.filter((n) => n.unread).length;
+
+const NotificationDropdown = () => (
+  <Dropdown
+    trigger={['click']}
+    placement="bottomRight"
+    dropdownRender={() => (
+      <div
+        style={{
+          backgroundColor: 'var(--ant-color-bg-elevated)',
+          borderRadius: 8,
+          boxShadow: 'var(--ant-box-shadow-secondary)',
+          width: 320,
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--ant-color-border-secondary)' }}>
+          <Typography.Text strong>Notifications</Typography.Text>
+        </div>
+        <List
+          itemLayout="horizontal"
+          dataSource={notifications}
+          renderItem={(item) => (
+            <List.Item style={{ padding: '10px 16px' }}>
+              <List.Item.Meta
+                title={
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {item.unread && <Badge status="processing" />}
+                    <span>{item.title}</span>
+                  </span>
+                }
+                description={
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>{item.description}</span>
+                    <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+                      {item.time}
+                    </Typography.Text>
+                  </span>
+                }
+              />
+            </List.Item>
+          )}
+        />
+      </div>
+    )}
+  >
+    <Button
+      type="text"
+      icon={
+        <Badge count={unreadCount} size="small" offset={[-2, 2]}>
+          <BellOutlined />
+        </Badge>
+      }
+      title="Notifications"
+    />
+  </Dropdown>
+);
 
 const UserDropdown = () => (
   <Dropdown
@@ -93,11 +182,17 @@ export default function MainLayout() {
     ? '/listings'
     : location.pathname.startsWith('/listings')
       ? '/listings'
-      : location.pathname === '/calendar'
-        ? '/calendar'
-        : location.pathname === '/listing-rules'
-          ? '/listing-rules'
-          : '/';
+      : location.pathname === '/analytics'
+        ? '/analytics'
+        : location.pathname === '/calendar'
+          ? '/calendar'
+          : location.pathname === '/listing-rules'
+            ? '/listing-rules'
+            : location.pathname.startsWith('/hosts')
+              ? '/hosts'
+              : location.pathname === '/users'
+                ? '/users'
+                : '/';
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -123,7 +218,15 @@ export default function MainLayout() {
             overflow: 'hidden',
           }}
         >
-          {!collapsed && 'Touresm'}
+          <img
+            src="/logo.svg"
+            alt="Touresm"
+            style={{
+              width: collapsed ? 28 : 120,
+              height: collapsed ? 28 : 32,
+              objectFit: 'contain',
+            }}
+          />
         </div>
         <Menu
           selectedKeys={[selectedKey]}
@@ -131,7 +234,7 @@ export default function MainLayout() {
           items={menuItems}
           style={{ borderRight: 0 }}
           onClick={({ key }) => {
-            if (key === '/' || key === '/listings' || key === '/calendar' || key === '/listing-rules') navigate(key);
+            if (['/', '/analytics', '/listings', '/calendar', '/listing-rules', '/hosts', '/users'].includes(key)) navigate(key);
           }}
         />
       </Sider>
@@ -160,7 +263,7 @@ export default function MainLayout() {
               title={isDark ? 'Light mode' : 'Dark mode'}
             />
             <Button type="text" icon={<QuestionCircleOutlined />} title="Support" />
-            <Button type="text" icon={<BellOutlined />} title="Notifications" />
+            <NotificationDropdown />
             <UserDropdown />
           </div>
         </Header>

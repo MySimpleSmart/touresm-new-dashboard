@@ -375,14 +375,19 @@ function getDemoListings(): StoredListing[] {
 
 export function loadListings(): StoredListing[] {
   try {
-    const demo = getDemoListings();
-    saveListings(demo);
-    return demo;
+    const raw = localStorage.getItem(LISTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredListing[];
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
   } catch {
-    const demo = getDemoListings();
-    saveListings(demo);
-    return demo;
+    // ignore invalid or missing storage
   }
+  const demo = getDemoListings();
+  saveListings(demo);
+  return demo;
 }
 
 export function saveListings(listings: StoredListing[]): void {
@@ -421,6 +426,17 @@ export function updateListing(updated: StoredListing): void {
   }
 }
 
+/** Ensure only one listing is featured. Clears featured from all others except the given id. */
+export function clearFeaturedFromOtherListings(featuredListingId: string): void {
+  const list = loadListings();
+  for (const listing of list) {
+    if (listing.key === featuredListingId) continue;
+    if (listing.data?.featured === true) {
+      updateListing({ ...listing, data: { ...listing.data, featured: false }, lastUpdated: new Date().toISOString() });
+    }
+  }
+}
+
 /** Convert stored data back to form values (gallery/serviceImageBanner use url from dataUrl) */
 export function storedDataToFormValues(data: Record<string, unknown>): Record<string, unknown> {
   const values = { ...data };
@@ -448,6 +464,10 @@ export function storedDataToFormValues(data: Record<string, unknown>): Record<st
 
   if (values.minimumStay == null) {
     values.minimumStay = 1;
+  }
+
+  if (values.featured == null) {
+    values.featured = false;
   }
 
   return values;

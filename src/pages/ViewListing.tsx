@@ -13,7 +13,7 @@ import {
   Empty,
   Tabs,
 } from 'antd';
-import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EditOutlined, StarFilled } from '@ant-design/icons';
 import type { StoredListing } from '../utils/listingStorage';
 import { getListingById } from '../utils/listingStorage';
 import ListingCalendar from '../components/ListingCalendar';
@@ -123,8 +123,9 @@ export default function ViewListing() {
       <Card style={{ flex: 1, padding: '24px 32px' }}>
         <div style={{ marginBottom: 24 }}>
           <Title level={3} style={{ marginTop: 0, marginBottom: 12 }}>{listingName}</Title>
-          <Space size={12}>
+          <Space size={12} wrap>
             <Tag color={listing.status === 'Published' ? 'green' : 'default'}>{listing.status || 'Draft'}</Tag>
+            {d.featured === true && <Tag color="gold" icon={<StarFilled />}>Featured</Tag>}
             <Text type="secondary">ID: {listing.key}</Text>
             <Text type="secondary">Views: {listing.views ?? 0}</Text>
           </Space>
